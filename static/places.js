@@ -36,7 +36,10 @@ function editTools(loc, { vertical = false } = {}) {
 function shelfMinis(list, limit) {
   const shown = limit ? list.slice(0, limit) : list;
   return shown.map(({ ing, st }) =>
-    `<div class="mini ${lvlClass(st.level)}" title="${esc(ing.name)} · ${st.level * 10}%">${pic(ing)}</div>`).join("")
+{
+    const v = stockVisual(ing, st, { shelf: true });
+    return `<div class="mini ${lvlClass(st.level)} ${v.cls}" title="${esc(ing.name)} · ${st.level * 10}%">${v.html}${st.level <= 1 ? `<span class="warn" style="top:calc(${lidTopPct(st.container)}% - 6px)">⚠</span>` : ""}</div>`;
+  }).join("")
     + (limit && list.length > limit ? `<span class="more">+${list.length - limit} more</span>` : "");
 }
 
@@ -57,7 +60,7 @@ route(/^\/kitchen$/, () => {
       return `<div style="position:relative">
         ${ed ? `<div class="edit-bar">${editTools(a)}</div>` : ""}
         <button class="area-card" data-act="open-area" data-id="${a.id}" style="width:100%">
-          ${locVisual(a)}${low ? `<span class="alert">⚠ ${low}</span>` : ""}
+          ${locVisual(a)}${low ? `<span class="alert" data-go="#/low?loc=${a.id}" title="See what's running low here">⚠ ${low}</span>` : ""}
           <div class="cap"><b>${esc(a.name)}</b><span>${esc(a.subtitle || plural(n, "item"))}</span></div></button></div>`;
     }).join("")}
     ${ed || !areas.length ? `<button class="area-card add" data-act="loc-new" data-space="kitchen" data-kind="area">
@@ -87,7 +90,7 @@ route(/^\/kitchen\/area\/(\d+)$/, (p, id) => {
   const ed = UI.editArea;
   const z = zoomStyle();
   return `<div class="zoom-in" style="display:flex;flex-direction:column;gap:16px;${z}">
-  <div class="toolbar">${backBtn("#/kitchen", "‹ Kitchen")}<span class="spacer"></span>${shelfSortControl()}
+  <div class="toolbar">${backBtn("#/kitchen", "‹ Kitchen")}<span class="spacer"></span>${jarViewControl()}${shelfSortControl()}
     <button class="btn ${ed ? "on" : ""}" data-act="toggle" data-key="editArea">${ed ? "✓ Done editing" : "✏️ Edit shelves"}</button>
     <button class="btn" data-act="loc-edit" data-id="${area.id}">🖼️ Area</button>
     <button class="btn primary" data-act="add-ing" data-space="kitchen" data-loc="${area.id}">+ Ingredient</button></div>
@@ -99,7 +102,7 @@ route(/^\/kitchen\/area\/(\d+)$/, (p, id) => {
     ${!shelves.length && !ed ? `<div class="empty-note">No shelves yet. Use <b>Edit shelves</b> to add some, or add ingredients straight to this area.</div>` : ""}
     ${ed ? `<button class="btn" data-act="loc-new" data-space="kitchen" data-kind="shelf" data-parent="${area.id}" style="align-self:flex-start">+ New shelf</button>` : ""}
     ${loose.length ? `<div class="shelf"><div class="shelf-head"><h3>Elsewhere in ${esc(area.name)}</h3><span class="sub">Not on a shelf</span></div>
-      <div class="tiles">${loose.map(x => tile(x.ing, x.st)).join("")}</div></div>` : ""}
+      <div class="tiles">${loose.map(x => tile(x.ing, x.st, "", stockVisual(x.ing, x.st))).join("")}</div></div>` : ""}
   </div></div>`;
 });
 
@@ -110,7 +113,7 @@ function shelfBlock(s, ed) {
   return `<div class="shelf clickable ${open ? "" : "collapsed"}">
     <div class="shelf-head"><h3>${esc(s.name)}</h3><span class="sub">${esc(s.subtitle)}</span>
       <span class="tools">${ed ? editTools(s, { vertical: true }) : `<span class="muted" style="font-size:.8rem">${plural(items.length, "item")}</span>`}</span></div>
-    ${open ? `<div class="shelf-open"><div class="tiles">${items.map(x => tile(x.ing, x.st)).join("")}
+    ${open ? `<div class="shelf-open"><div class="tiles">${items.map(x => tile(x.ing, x.st, "", stockVisual(x.ing, x.st))).join("")}
         <button class="tile" data-act="add-ing" data-space="kitchen" data-loc="${s.id}"><div class="pic" style="background:none;border:2px dashed var(--border)"><div class="ph" style="color:var(--muted)">+</div></div><span class="name muted">Add here</span></button></div>
         <div style="text-align:center;margin-top:8px"><button class="btn small" data-act="shelf-toggle" data-id="${s.id}">Close shelf ▴</button></div></div>`
       : `<div class="shelf-body" data-act="shelf-toggle" data-id="${s.id}">
@@ -171,7 +174,7 @@ function binBox(b, ed) {
   return `<div style="position:relative">
     ${ed ? `<div class="edit-bar" style="top:-12px;left:-4px">${editTools(b)}</div>` : ""}
     <button class="bin" data-act="open-bin" data-id="${b.id}" title="${esc(b.subtitle || b.name)}">
-      ${low ? `<span class="alert">⚠ ${low}</span>` : ""}
+      ${low ? `<span class="alert" data-go="#/low?loc=${b.id}" title="See what's running low here">⚠ ${low}</span>` : ""}
       ${sample.length ? `<div class="mosaic">${sample.map(x => `<div>${pic(x.ing)}</div>`).join("")}</div>`
         : `<div class="mosaic empty">${b.image ? `<img src="${imgSrc(b.image)}" style="width:100%;height:100%;object-fit:cover">` : "empty"}</div>`}
       <div class="label">${esc(b.name)}${items.length > 4 ? ` · ${items.length}` : ""}</div></button></div>`;

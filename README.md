@@ -42,7 +42,7 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
   - where it lives (change it with a drop-down)
   - a 0–10 level meter (tap a segment), plus **Full** / **Empty** buttons
   - container type and size; for the pantry, refill quantity and price to replace
-- **Add to grocery list**, **Archive**, **Edit details** (name, brand, category,
+- **Add to grocery list**, **Archive**, **Edit details** (name, label name, brand, category,
   description, notes, picture), **Delete**.
 - **Purchase history**: every time it was bought, how much, the price, the days
   between purchases, and how often you usually buy it. Ticking it off a grocery

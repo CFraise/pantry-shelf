@@ -1,25 +1,44 @@
 "use strict";
-// ── Container presets: flat jar graphics + the container picker ─────────────
-// The three jars in rotation are drawn to scale with each other (100 viewBox
-// units = a 1 L mason jar's height). The contents fill to the stock level and
-// take their colour from the ingredient's photo.
+// ── Container presets: flat container graphics + the container picker ───────
+// Everything is drawn to scale (100 viewBox units = a 1 L mason jar's height,
+// ~17 cm, so 1 cm ≈ 5.9 units). Each preset's viewBox is w × h. The contents
+// fill to the stock level and take their colour from the ingredient's photo.
 
 const JARS = {
   "Spice Jar":       { size: "120 ml", w: 30 },
   "Small Mason Jar": { size: "500 ml", w: 46 },
   "Large Mason Jar": { size: "1 L",    w: 52 },
+  // LocknLock flip-top pantry containers (Starfrit): the 7 L end-on, the 5 L side-on.
+  "LocknLock 7L":    { size: "7 L",    w: 118, h: 141, label: "LocknLock", note: "7 L · wheels" },
+  "LocknLock 5L":    { size: "5 L",    w: 160, h: 112, label: "LocknLock", note: "5 L · flip-top" },
+  "Rubbermaid 5.4L": { size: "5.4 L",  w: 112, h: 159, label: "Rubbermaid", note: "5.4 L · red lid" },
+  "IKEA 365+ Jar":   { size: "4 L",    w: 88,  h: 135, label: "IKEA 365+", note: "4 L" },
+  "Halvtom Bottle":  { size: "300 ml", w: 45,  h: 112, label: "Halvtom", note: "300 ml · pourer" },
 };
 const PRESET_SIZES = new Set(Object.values(JARS).map(j => j.size));
+const jarH = kind => JARS[kind].h || 100;
 
-// Per-jar geometry: glass body path, lid box, and the fillable span (top → bottom).
+// Rounded-rectangle path.
+const rr = (x, y, w, h, r) =>
+  `M${x + r},${y} L${x + w - r},${y} Q${x + w},${y} ${x + w},${y + r} L${x + w},${y + h - r} Q${x + w},${y + h} ${x + w - r},${y + h} L${x + r},${y + h} Q${x},${y + h} ${x},${y + h - r} L${x},${y + r} Q${x},${y} ${x + r},${y} Z`;
+
+// LocknLock lid: teal rim, hinged flip door on top, wide locking tab over the front.
+const llLid = (w, y, door) => id => `
+  <rect class="jar-lid-teal" x="${door[0]}" y="${y - 4.5}" width="${door[1]}" height="6" rx="2" fill="url(#${id}t)"/>
+  <rect class="jar-lid-teal" x="0" y="${y}" width="${w}" height="13" rx="3" fill="url(#${id}t)"/>
+  <line class="jar-seam-teal" x1="2" y1="${y + 9}" x2="${w - 2}" y2="${y + 9}"/>
+  <rect class="jar-lid-teal" x="${w * .15}" y="${y + 11}" width="${w * .7}" height="10" rx="2" fill="url(#${id}t)"/>`;
+
+// Per-container geometry: body path (also the fill clip), lid, the fillable span
+// (top → bottom), where the shine runs, and any extras drawn on top.
 const JAR_SHAPES = {
   "Spice Jar": {
     body: "M5,46 L5,44 L25,44 L25,46 Q28,46 28,50 L28,96 Q28,99 25,99 L5,99 Q2,99 2,96 L2,50 Q2,46 5,46 Z",
-    lid: { x: 3, y: 36.5, w: 24, h: 8, rx: 1.5 }, ridges: "v", top: 47, bottom: 98,
+    lid: { x: 3, y: 36.5, w: 24, h: 8, rx: 1.5 }, ridges: "v", top: 47, bottom: 98, shineX: 5, headroom: 35,
   },
   "Small Mason Jar": {
     body: "M8,33 L38,33 L38,37 C38,40 43,42 43,48 L43,93 Q43,99 37,99 L9,99 Q3,99 3,93 L3,48 C3,42 8,40 8,37 Z",
-    lid: { x: 7, y: 25.5, w: 32, h: 8, rx: 1.5 }, ridges: "h", top: 39, bottom: 98,
+    lid: { x: 7, y: 25.5, w: 32, h: 8, rx: 1.5 }, ridges: "h", top: 39, bottom: 98, headroom: 25,
     threads: [34.5, 36.5],
   },
   "Large Mason Jar": {
@@ -27,47 +46,197 @@ const JAR_SHAPES = {
     lid: { x: 9, y: 1, w: 34, h: 8, rx: 1.5 }, ridges: "h", top: 15, bottom: 98,
     threads: [10, 12],
   },
+  "LocknLock 7L": {
+    body: rr(2, 16, 114, 117, 7), top: 22, bottom: 132, shineX: 8,
+    lidSvg: llLid(118, 5, [10, 72]),
+    extras: `<rect class="jar-wheel-axle" x="10" y="130" width="98" height="4" rx="2"/>
+      <circle class="jar-wheel" cx="20" cy="134.5" r="6"/><circle class="jar-wheel" cx="98" cy="134.5" r="6"/>
+      <circle class="jar-hub" cx="20" cy="134.5" r="2"/><circle class="jar-hub" cx="98" cy="134.5" r="2"/>`,
+  },
+  // Side-on: flat across the back half, then the lid slopes down to the front
+  // (left). The flip door is the sloped front half.
+  "LocknLock 5L": {
+    body: "M9,38 L80,17 L151,17 Q157,17 157,23 L157,105 Q157,111 151,111 L9,111 Q3,111 3,105 L3,44 Q3,39 9,38 Z",
+    top: 21, bottom: 110, shine: "9,48 L13,47 L13,104 L9,104 Z",
+    lidSvg: id => `
+      <path class="jar-lid-teal" d="M3,33 L79,10 L156,10 Q160,10 160,14 L160,18 Q160,21 157,21 L81,21 L4,45 Q0,46 0,42 L0,37 Q0,34 3,33 Z" fill="url(#${id}t)"/>
+      <path class="jar-lid-teal" d="M12,30.3 L11.5,26.6 L75.5,7.2 Q78.5,6.4 79,9 L79,10.3 Z" fill="url(#${id}t)"/>
+      <polyline class="jar-seam-teal" fill="none" points="2,42 80,18.5 158,18.5"/>`,
+  },
+  "Rubbermaid 5.4L": {
+    body: rr(3, 12, 106, 146, 5), top: 18, bottom: 157, shineX: 30,
+    lidSvg: id => `
+      <rect class="jar-spout" x="8" y="13" width="30" height="9" rx="4.5"/>
+      <rect class="jar-lid-red" x="1" y="4" width="110" height="10" rx="3" fill="url(#${id}r)"/>
+      <line class="jar-seam-red" x1="3" y1="11" x2="109" y2="11"/>`,
+    // the moulded grip channel down the left side
+    extras: `<path class="jar-edge jar-grip" d="M5,24 C22,27 23,40 23,62 L23,152"/>`,
+  },
+  "IKEA 365+ Jar": {
+    body: rr(3, 12, 82, 122, 8), top: 16, bottom: 133, shineX: 9,
+    lidSvg: id => `
+      <rect class="jar-lid" x="1" y="2" width="86" height="12" rx="4" fill="url(#${id}w)"/>
+      <line class="jar-seal" x1="4" y1="13" x2="84" y2="13"/>`,
+  },
+  // Brown glass cone (gentle taper, ~6 cm at the shoulder to ~8 cm at the base)
+  // under a tall beige cap with a slight waist and a flip-lid loop at the top.
+  "Halvtom Bottle": {
+    body: "M10,36 L35,36 L42.2,104 Q43,111 37,111 L8,111 Q2,111 2.8,104 Z",
+    top: 39, bottom: 110, tint: "brown", labelW: 27, shine: "11.6,42 L14.2,42 L8.2,104 L5.6,104 Z",
+    lidSvg: id => `
+      <path class="jar-cap" d="M10,36.5 L35,36.5 C34,28 33.5,22 33.5,18 C33.5,12 34,8 34,5 Q34,2.5 31.5,2.5 L13.5,2.5 Q11,2.5 11,5 C11,8 11.5,12 11.5,18 C11.5,22 11,28 10,36.5 Z" fill="url(#${id}b)"/>
+      <line class="jar-cap-rim" x1="11.4" y1="5.6" x2="33.6" y2="5.6"/>
+      <path class="jar-cap-loop" d="M14.6,5.8 L14.6,9.6 Q16.1,11.6 17.6,9.6 L17.6,5.8"/>`,
+  },
 };
 
 let _jarSeq = 0;
+const TRIM = .8;                   // share of a short jar's headroom that ``trim`` cuts
+// How far down a trimmed graphic the lid starts, in % of its height.
+function lidTopPct(kind) {
+  const room = JAR_SHAPES[kind]?.headroom || 0;
+  return room ? room * (1 - TRIM) / (jarH(kind) - room * TRIM) * 100 : 0;
+}
 
-// scale = CSS px per viewBox unit. Returns "" for containers that aren't presets.
-function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title = "" } = {}) {
+// scale = CSS px per viewBox unit. photo = show the ingredient's photo as the
+// contents (faint above the fill line) instead of its colour. trim = cut most
+// of the empty space above short jars, so they're drawn bigger than true scale
+// where the container is sized to fit (shelves and tiles). Returns "" for containers that aren't presets.
+function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title = "", photo = false, label = "", trim = false } = {}) {
   const J = JARS[kind], S = JAR_SHAPES[kind];
   if (!J) return "";
-  const id = `jar${++_jarSeq}`, L = S.lid;
+  const id = `jar${++_jarSeq}`, L = S.lid, H = jarH(kind);
+  const y0 = trim ? (S.headroom || 0) * TRIM : 0, vh = H - y0;
   const fillY = S.bottom - (S.bottom - S.top) * Math.max(0, Math.min(LMAX, level)) / LMAX;
   const color = img ? jarColorCached(img) : null;
-  const ridges = S.ridges === "v"
-    ? Array.from({ length: 11 }, (_, i) => `<line x1="${L.x + 2 + i * (L.w - 4) / 10}" y1="${L.y + 1}" x2="${L.x + 2 + i * (L.w - 4) / 10}" y2="${L.y + L.h - 2.2}"/>`).join("")
-    : `<line x1="${L.x + 1}" y1="${L.y + 2.5}" x2="${L.x + L.w - 1}" y2="${L.y + 2.5}"/><line x1="${L.x + 1}" y1="${L.y + 5}" x2="${L.x + L.w - 1}" y2="${L.y + 5}"/>`;
-  return `<svg class="jar" viewBox="0 0 ${J.w} 100" width="${J.w * scale}" height="${100 * scale}"
-      ${sid != null ? `data-sid="${sid}" data-top="${S.top}" data-bottom="${S.bottom}"` : ""}
-      ${img ? `data-img="${esc(img)}"` : ""} style="${color ? `--jar-fill:${color}` : ""}" role="img" aria-label="${esc(title || kind)}">
+  let lid = S.lidSvg ? S.lidSvg(id) : "";
+  if (L) {
+    const ridges = S.ridges === "v"
+      ? Array.from({ length: 11 }, (_, i) => `<line x1="${L.x + 2 + i * (L.w - 4) / 10}" y1="${L.y + 1}" x2="${L.x + 2 + i * (L.w - 4) / 10}" y2="${L.y + L.h - 2.2}"/>`).join("")
+      : `<line x1="${L.x + 1}" y1="${L.y + 2.5}" x2="${L.x + L.w - 1}" y2="${L.y + 2.5}"/><line x1="${L.x + 1}" y1="${L.y + 5}" x2="${L.x + L.w - 1}" y2="${L.y + 5}"/>`;
+    lid = `<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="${L.rx}" fill="url(#${id}l)" class="jar-lid"/>
+      <g class="jar-ridges">${ridges}</g>`;
+  }
+  return `<svg class="jar${S.tint ? ` tint-${S.tint}` : ""}" viewBox="0 ${y0} ${J.w} ${vh}" width="${J.w * scale}" height="${vh * scale}"
+      ${sid != null ? `data-sid="${sid}" data-top="${S.top}" data-bottom="${S.bottom}" data-h="${H}"` : ""}
+      ${img ? `data-img="${esc(img)}"` : ""} style="--jw:${J.w};--jh:${vh};${color ? `--jar-fill:${color}` : ""}" role="img" aria-label="${esc(title || kind)}">
     ${title ? `<title>${esc(title)}</title>` : ""}
     <defs>
       <clipPath id="${id}c"><path d="${S.body}"/></clipPath>
       <linearGradient id="${id}l" x1="0" x2="1"><stop offset="0" stop-color="#eef1f4"/><stop offset=".45" stop-color="#b9c0c8"/><stop offset=".75" stop-color="#8d96a0"/><stop offset="1" stop-color="#d7dbe0"/></linearGradient>
+      <linearGradient id="${id}w" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eceef0"/><stop offset="1" stop-color="#cfd3d8"/></linearGradient>
+      <linearGradient id="${id}t" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4cc3bb"/><stop offset=".6" stop-color="#25a29b"/><stop offset="1" stop-color="#17797a"/></linearGradient>
+      <linearGradient id="${id}b" x1="0" x2="1"><stop offset="0" stop-color="#c9bfb1"/><stop offset=".35" stop-color="#f3efe8"/><stop offset=".7" stop-color="#e2dbd0"/><stop offset="1" stop-color="#bcb2a4"/></linearGradient>
+      <linearGradient id="${id}r" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c8344a"/><stop offset=".6" stop-color="#a8223a"/><stop offset="1" stop-color="#7f1528"/></linearGradient>
       <pattern id="${id}g" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx=".8" cy=".8" r=".35"/><circle cx="2.3" cy="2.1" r=".3"/></pattern>
     </defs>
     <path class="jar-glass" d="${S.body}"/>
-    ${level > 0 ? `<g clip-path="url(#${id}c)">
-      <rect class="jar-c" x="0" y="${fillY}" width="${J.w}" height="${100 - fillY}"/>
-      <rect class="jar-grain" x="0" y="${fillY}" width="${J.w}" height="${100 - fillY}" fill="url(#${id}g)"/>
+    ${photo && img ? `<g clip-path="url(#${id}c)">${photoFill(img, J.w, S, fillY, level)}</g>` : level > 0 ? `<g clip-path="url(#${id}c)">
+      <rect class="jar-c" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}"/>
+      <rect class="jar-grain" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}" fill="url(#${id}g)"/>
       <rect class="jar-surface" x="0" y="${fillY}" width="${J.w}" height="1.2"/></g>` : ""}
+    ${S.tint ? `<path class="jar-tint" d="${S.body}"/>` : ""}
     ${(S.threads || []).map(y => `<line class="jar-thread" x1="${L.x + 1.5}" y1="${y}" x2="${L.x + L.w - 1.5}" y2="${y}"/>`).join("")}
     <path class="jar-shine" d="M${shineFor(kind)}"/>
     <path class="jar-edge" d="${S.body}"/>
-    <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="${L.rx}" fill="url(#${id}l)" class="jar-lid"/>
-    <g class="jar-ridges">${ridges}</g>
+    ${S.extras || ""}
+    ${lid}
+    ${label ? jarLabel(kind, label) : ""}
   </svg>`;
 }
+
+// The photo cropped to the container body: a ghost of it all the way up, and
+// solid up to the fill line.
+function photoFill(img, w, S, fillY, level) {
+  const h = S.bottom + 2 - S.top;
+  const im = `<image href="${imgSrc(img)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
+  const layer = (y, cls) => `<svg class="${cls}" x="0" y="${y}" width="${w}" height="${S.bottom + 2 - y}" viewBox="0 ${y - S.top} ${w} ${S.bottom + 2 - y}" overflow="hidden">
+    <rect class="jar-photo-bg" x="0" y="0" width="${w}" height="${h}"/>${im}</svg>`;
+  return layer(S.top, "jar-photo-ghost") + (level > 0 ? layer(fillY, "jar-photo")
+    + `<rect class="jar-photo-line" x="0" y="${fillY}" width="${w}" height="1.4"/>` : "");
+}
+
+// ── handwritten name labels ─────────────────────────────────────────────────
+// A paper sticker centred on the container. Tries the name across and sideways,
+// on 1–3 lines, and keeps whichever lets the writing be biggest.
+const LABEL_FONT = "Patrick Hand";
+const _labelCx = document.createElement("canvas").getContext("2d");
+function textEm(s) {               // width of s in ems
+  _labelCx.font = `100px "${LABEL_FONT}", cursive`;
+  return _labelCx.measureText(s).width / 100;
+}
+// Redraw once the font arrives, since the fit was measured with a fallback.
+const loadLabelFont = () => document.fonts?.load(`20px "${LABEL_FONT}"`).then(() => {
+  if (UI.jarLabels && !modalStack.length) render();
+}).catch(() => {});
+
+// Every way to break the words over up to ``max`` lines.
+function lineBreaks(words, max) {
+  if (max === 1 || words.length === 1) return [[words.join(" ")]];
+  const out = [[words.join(" ")]];
+  for (let i = 1; i < words.length; i++)
+    for (const rest of lineBreaks(words.slice(i), max - 1)) out.push([words.slice(0, i).join(" "), ...rest]);
+  return out;
+}
+
+function jarLabel(kind, text) {
+  const S = JAR_SHAPES[kind], w = JARS[kind].w, span = S.bottom - S.top, LH = 1.0, PAD = 2;
+  const boxW = S.labelW || (w - 6) * .84, cap = jarH(kind) * .16;
+  let best = null;
+  for (const side of [false, true]) {
+    const [len, thick] = side ? [span * .92, boxW] : [boxW, span * .62];
+    for (const lines of lineBreaks(text.trim().split(/\s+/).slice(0, 6), 3)) {
+      const em = Math.max(...lines.map(textEm));
+      const fs = Math.min((len - 2 * PAD) / em, (thick - PAD) / (lines.length * LH), cap);
+      // only turn sideways when it's clearly bigger
+      if (!best || fs > best.fs * (side && !best.side ? 1.2 : 1.02)) best = { fs, side, lines, em };
+    }
+  }
+  const { fs, side, lines, em } = best, cx = w / 2, cy = (S.top + S.bottom) / 2;
+  const bw = em * fs + 2 * PAD, bh = lines.length * LH * fs + PAD;
+  return `<g class="jar-label" transform="translate(${cx} ${cy}) rotate(${side ? -90 : -1.5})">
+    <rect x="${-bw / 2}" y="${-bh / 2}" width="${bw}" height="${bh}" rx="1.5"/>
+    ${lines.map((l, i) => `<text x="0" y="${(i - (lines.length - 1) / 2) * LH * fs + fs * .32}" font-size="${fs}">${esc(l)}</text>`).join("")}</g>`;
+}
+
+// ── how items look in a kitchen area ────────────────────────────────────────
+// Always in their container, filled to the level with the contents' colour or,
+// with Photos on, the ingredient's photo. Both toggles are remembered per device.
+
+// {cls, html} for one item. ``shelf``: it sits on a closed shelf, the only place
+// name labels are drawn (open tiles have the name underneath). Items without a
+// preset container keep their photo.
+function stockVisual(ing, st, { shelf = false } = {}) {
+  if (!JARS[st.container]) return { cls: "", html: pic(ing) };
+  const labels = shelf && UI.jarLabels;
+  return {
+    cls: `v-jar${labels ? " v-labels" : ""}`,
+    html: jarSvg(st.container, { level: st.level, img: ing.image, title: `${ing.name} · ${st.container} · ${st.level * 10}%`,
+      photo: UI.jarPhotos, trim: true, label: labels ? ing.label_name || ing.name : "" }),
+  };
+}
+
+function jarViewControl() {
+  const btn = (key, text, title) => `<button class="btn ${UI[key] ? "on" : ""}" data-act="jar-toggle" data-key="${key}" aria-pressed="${UI[key]}" title="${title}">${text}</button>`;
+  return btn("jarPhotos", "🖼️ Photos", "Fill the containers with the ingredient's photo instead of its colour")
+    + btn("jarLabels", "🏷️ Labels", "Handwritten name labels on closed shelves");
+}
+
+ACT["jar-toggle"] = el => {
+  const key = el.dataset.key;
+  UI[key] = !UI[key];
+  try { localStorage.setItem(key, UI[key] ? "1" : "0"); } catch (_) { /* private mode */ }
+  render();
+  if (key === "jarLabels" && UI.jarLabels) loadLabelFont();
+};
+if (UI.jarLabels) loadLabelFont();
 
 // A soft vertical highlight down the left side of the glass.
 function shineFor(kind) {
   const S = JAR_SHAPES[kind];
-  const x = kind === "Spice Jar" ? 5 : 7.5;
-  return `${x},${S.top + 4} L${x + 2.6},${S.top + 4} L${x + 2.6},${S.bottom - 6} L${x},${S.bottom - 6} Z`;
+  if (S.shine) return S.shine;
+  const x = S.shineX ?? 7.5, w = JARS[kind].w > 80 ? 4 : 2.6;
+  return `${x},${S.top + 4} L${x + w},${S.top + 4} L${x + w},${S.bottom - 6} L${x},${S.bottom - 6} Z`;
 }
 
 // ── contents colour, sampled from the ingredient photo ──────────────────────
@@ -120,17 +289,17 @@ function sampleColor(src) {
 // Tap on a jar → level at that height (detail screen).
 function jarLevelAt(svg, clientY) {
   const r = svg.getBoundingClientRect();
-  const y = (clientY - r.top) / r.height * 100, top = +svg.dataset.top, bot = +svg.dataset.bottom;
+  const y = (clientY - r.top) / r.height * (+svg.dataset.h || 100), top = +svg.dataset.top, bot = +svg.dataset.bottom;
   return Math.max(0, Math.min(LMAX, Math.round((bot - y) / (bot - top) * LMAX)));
 }
 
-// ── picker: the three jars + "Other…" free text ──────────────────────────────
+// ── picker: the presets + "Other…" free text ─────────────────────────────────
 // inputAttrs go on the free-text input so the existing change handlers save it.
 function containerPicker(value, inputAttrs) {
   const other = !!value && !JARS[value];
   return `<div class="cpick">
     ${Object.keys(JARS).map(k => `<button type="button" class="cbtn ${k === value ? "sel" : ""}" data-cpick="${k}" title="${k} (${JARS[k].size})">
-      <span class="cicon">${jarSvg(k, { level: 7, scale: 0.4 })}</span><span>${k.replace(" Jar", "")}<small>${JARS[k].size}</small></span></button>`).join("")}
+      <span class="cicon">${jarSvg(k, { level: 7, scale: 0.4 })}</span><span>${JARS[k].label || k.replace(" Jar", "")}<small>${JARS[k].note || JARS[k].size}</small></span></button>`).join("")}
     <button type="button" class="cbtn ${other ? "sel" : ""}" data-cpick=""><span class="cicon cother-ic">✎</span><span>Other<small>type it</small></span></button>
     <input class="cother" ${inputAttrs} value="${esc(other ? value : "")}" placeholder="Bag, Box, Bottle…" ${other ? "" : "hidden"}>
   </div>`;

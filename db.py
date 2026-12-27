@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS locations (
 CREATE TABLE IF NOT EXISTS ingredients (
     id           INTEGER PRIMARY KEY,
     name         TEXT NOT NULL,
+    label_name   TEXT NOT NULL DEFAULT '',         -- short name for the jar label; '' = use name
     description  TEXT NOT NULL DEFAULT '',
     category     TEXT NOT NULL DEFAULT '',
     brand        TEXT NOT NULL DEFAULT '',
@@ -171,29 +172,39 @@ def connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
+    # In WAL mode NORMAL is still crash-safe (no corruption); it just skips the
+    # disk flush on every commit, which was costing ~0.5 s per save.
+    conn.execute("PRAGMA synchronous = NORMAL")
     return conn
+
+
+_conn: sqlite3.Connection | None = None
 
 
 @contextmanager
 def tx():
-    """A connection inside one transaction; writes are serialised by a lock
-    so the gunicorn threads never fight over SQLite's write lock."""
+    """A connection inside one transaction. One connection is shared and kept
+    open (reopening it forced a slow flush on every save); the lock serialises
+    access so the gunicorn threads never use it at the same time."""
+    global _conn
     with _lock:
-        conn = connect()
+        if _conn is None:
+            _conn = connect()
         try:
-            yield conn
-            conn.commit()
+            yield _conn
+            _conn.commit()
         except Exception:
-            conn.rollback()
+            _conn.rollback()
             raise
-        finally:
-            conn.close()
 
 
 def init() -> None:
     os.makedirs(IMAGE_DIR, exist_ok=True)
     with tx() as c:
         c.executescript(SCHEMA)
+        # Columns added after the first release (also upgrades a restored backup).
+        if "label_name" not in {r["name"] for r in c.execute("PRAGMA table_info(ingredients)")}:
+            c.execute("ALTER TABLE ingredients ADD COLUMN label_name TEXT NOT NULL DEFAULT ''")
         if not c.execute("SELECT 1 FROM recipe_collections LIMIT 1").fetchone():
             c.executemany(
                 "INSERT INTO recipe_collections (name, position) VALUES (?, ?)",

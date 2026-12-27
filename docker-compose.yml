@@ -6,7 +6,7 @@ services:
     ports:
       - "5010:5010"
     environment:
-      - TZ=America/Los_Angeles
+      - TZ=America/Vancouver
       # Automatic backups to data/backups/
       - BACKUP_INTERVAL_DAYS=${BACKUP_INTERVAL_DAYS:-7}
       - BACKUP_KEEP=${BACKUP_KEEP:-3}

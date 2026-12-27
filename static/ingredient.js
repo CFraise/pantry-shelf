@@ -104,7 +104,13 @@ function showIngredient(id) {
         : `<span class="muted" style="font-size:.85rem">Not in any saved recipe yet.</span>`}</div>`;
   }
 
-  const patchStock = (sid, body) => act(() => api("PATCH", `/api/stock/${sid}`, body));
+  // Show a level change straight away, then save; the refresh afterwards
+  // brings back the server's version (or undoes it if the save failed).
+  const patchStock = (sid, body) => {
+    const st = body.level !== undefined && IX.ing.get(id)?.stock.find(s => s.id === +sid);
+    if (st) { st.level = body.level; draw(); }
+    return act(() => api("PATCH", `/api/stock/${sid}`, body)).catch(e => { if (st) refresh(); throw e; });
+  };
 
   m.el.addEventListener("click", async e => {
     const jarEl = e.target.closest("svg.jar[data-sid]");
@@ -219,6 +225,7 @@ function editIngredient(id) {
   const m = openModal(`<h2>Edit ${esc(ing.name)}</h2>
     <div class="grid2"><label class="field">Name<input name="name" value="${esc(ing.name)}"></label>
       <label class="field">Brand<input name="brand" value="${esc(ing.brand)}"></label></div>
+    <label class="field">Label name<input name="label_name" value="${esc(ing.label_name || "")}" placeholder="Short name for the container label (blank = full name)" maxlength="40"></label>
     ${categoryField(ing.category)}
     <label class="field">Description<textarea name="description" rows="3">${esc(ing.description)}</textarea></label>
     <div style="margin-top:-4px"><button class="btn small" data-wiki>📖 Fill from Wikipedia</button></div>
@@ -273,7 +280,7 @@ function editIngredient(id) {
   $("[data-cancel]", m.el).onclick = () => closeModal(m);
   $("[data-save]", m.el).onclick = async () => {
     const body = {};
-    for (const k of ["name", "brand", "category", "description", "notes"]) body[k] = $(`[name=${k}]`, m.el).value;
+    for (const k of ["name", "label_name", "brand", "category", "description", "notes"]) body[k] = $(`[name=${k}]`, m.el).value;
     try { body.image = await picker.value(); } catch (e) { toast(e.message, { err: true }); return; }
     const spots = spotChanges();
     await act(async () => {

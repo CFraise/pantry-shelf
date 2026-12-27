@@ -5,9 +5,11 @@ let S = null;                     // snapshot from /api/snapshot
 const IX = { ing: new Map(), loc: new Map(), list: new Map(), recipe: new Map() };
 const UI = {                       // view state that survives re-renders
   editKitchen: false, editArea: false, editPantry: false,
-  openShelves: new Set(), lowSpace: "all", recipeCol: 0, recipeSort: "name", recipeQ: "",
+  openShelves: new Set(), lowSpace: "all", lowLoc: null, recipeCol: 0, recipeSort: "name", recipeQ: "",
   allHidden: new Set(), allSort: "category", allDesc: false, allArchived: false,
   shelfSort: (() => { try { return localStorage.getItem("shelfSort") || "az"; } catch (_) { return "az"; } })(),
+  jarPhotos: (() => { try { return localStorage.getItem("jarPhotos") === "1"; } catch (_) { return false; } })(),
+  jarLabels: (() => { try { return localStorage.getItem("jarLabels") === "1"; } catch (_) { return false; } })(),
 };
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -212,12 +214,13 @@ function pic(ing) {
 }
 
 // An ingredient tile. ``st`` = the stock row whose level to show (else the lowest).
-function tile(ing, st, extra = "") {
+// ``vis`` = {cls, html} replaces the plain photo (see stockVisual in jars.js).
+function tile(ing, st, extra = "", vis = null) {
   const lvl = st ? st.level : (ing.stock.length ? Math.min(...ing.stock.map(s => s.level)) : null);
   const cls = lvl == null ? "" : `${lvlClass(lvl)}${lvl === 0 ? " out" : ""}`;
   const flag = lvl == null ? "" : lvlFlag(lvl);
   return `<button class="tile ${cls} ${ing.archived ? "archived" : ""}" data-act="ing" data-id="${ing.id}" ${extra}>
-    <div class="pic">${pic(ing)}${flag ? `<span class="flag">${flag}</span>` : ""}</div>
+    <div class="pic ${vis ? vis.cls : ""}">${vis ? vis.html : pic(ing)}${flag ? `<span class="flag">${flag}</span>` : ""}</div>
     ${lvl == null ? "" : lvlBar(lvl)}
     <span class="name">${esc(ing.name)}</span></button>`;
 }
@@ -365,12 +368,14 @@ function buildBanner() {
 }
 
 // ── home ────────────────────────────────────────────────────────────────────
-function lowStock(space = "all") {
+// ``loc``: only inside that area, shelf or bin.
+function lowStock(space = "all", loc = null) {
+  const ids = loc && new Set(subtree(loc));
   const out = [];
   for (const ing of S.ingredients) {
     if (ing.archived) continue;
     for (const st of ing.stock) {
-      if (st.level <= 2 && (space === "all" || st.space === space)) out.push({ ing, st });
+      if (st.level <= 2 && (space === "all" || st.space === space) && (!ids || ids.has(st.location_id))) out.push({ ing, st });
     }
   }
   return out;
@@ -389,16 +394,16 @@ route(/^\/$/, () => {
   <header class="page"><h1>🥫 Pantry Shelf</h1><p>What's in the cupboard?</p></header>
   ${searchBox()}
   <div class="big-grid">
-    <button class="big-btn kitchen" data-go="#/kitchen"><span class="emoji">🍳</span>
-      <span><span class="label">Kitchen</span><br><span class="sub">${plural(topLocs("kitchen", "area").length, "area")} · ${plural(inK, "item")}</span></span>
-      ${lowStock("kitchen").length ? `<span class="badge">⚠ ${lowStock("kitchen").length}</span>` : ""}</button>
-    <button class="big-btn pantry" data-go="#/pantry"><span class="emoji">🥫</span>
-      <span><span class="label">Pantry</span><br><span class="sub">${plural(topLocs("pantry", "shelf").length, "shelf").replace("shelfs", "shelves")} · ${plural(inP, "item")}</span></span>
-      ${lowStock("pantry").length ? `<span class="badge">⚠ ${lowStock("pantry").length}</span>` : ""}</button>
-    <button class="big-btn grocery" data-go="#/grocery"><span class="emoji">🛒</span>
-      <span><span class="label">Grocery List</span><br><span class="sub">${plural(activeLists().length, "list")} · ${toBuy} to buy</span></span></button>
-    <button class="big-btn recipes" data-go="#/recipes"><span class="emoji">📖</span>
-      <span><span class="label">Recipes</span><br><span class="sub">${plural(S.recipes.length, "recipe")}</span></span></button>
+    <button class="big-btn kitchen" data-go="#/kitchen">${sceneSvg("kitchen")}
+      <span class="cap"><span class="label">Kitchen</span><br><span class="sub">${plural(topLocs("kitchen", "area").length, "area")} · ${plural(inK, "item")}</span></span>
+      ${lowStock("kitchen").length ? `<span class="badge" data-go="#/low?space=kitchen" title="See what's running low">⚠ ${lowStock("kitchen").length}</span>` : ""}</button>
+    <button class="big-btn pantry" data-go="#/pantry">${sceneSvg("pantry")}
+      <span class="cap"><span class="label">Pantry</span><br><span class="sub">${plural(topLocs("pantry", "shelf").length, "shelf").replace("shelfs", "shelves")} · ${plural(inP, "item")}</span></span>
+      ${lowStock("pantry").length ? `<span class="badge" data-go="#/low?space=pantry" title="See what's running low">⚠ ${lowStock("pantry").length}</span>` : ""}</button>
+    <button class="big-btn grocery" data-go="#/grocery">${sceneSvg("grocery")}
+      <span class="cap"><span class="label">Grocery List</span><br><span class="sub">${plural(activeLists().length, "list")} · ${toBuy} to buy</span></span></button>
+    <button class="big-btn recipes" data-go="#/recipes">${sceneSvg("recipes")}
+      <span class="cap"><span class="label">Recipes</span><br><span class="sub">${plural(S.recipes.length, "recipe")}</span></span></button>
   </div>
   <div class="quick-row">
     <button class="btn primary" data-act="add-ing">+ Add ingredient</button>

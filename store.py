@@ -76,7 +76,7 @@ def snapshot() -> dict:
     with db.tx() as c:
         locations = db.rows(c.execute("SELECT * FROM locations ORDER BY position, id"))
         ings = db.rows(c.execute(
-            "SELECT id, name, description, category, brand, image, source, source_ref, notes, "
+            "SELECT id, name, label_name, description, category, brand, image, source, source_ref, notes, "
             "archived, created_at, updated_at FROM ingredients ORDER BY name COLLATE NOCASE"))
         stock = db.rows(c.execute("SELECT * FROM stock ORDER BY id"))
         last_bought = {r[0]: r[1] for r in c.execute(
@@ -197,7 +197,7 @@ def reorder_locations(ids: list[int]) -> None:
 # ── ingredients & stock ───────────────────────────────────────────────────────
 
 ING_FIELDS = {
-    "name": lambda v: _clean(v) or "Unnamed", "description": _clean, "category": _clean,
+    "name": lambda v: _clean(v) or "Unnamed", "label_name": _clean, "description": _clean, "category": _clean,
     "brand": _clean, "image": lambda v: v or None, "source": _clean, "source_ref": _clean,
     "notes": _clean, "archived": lambda v: 1 if v else 0,
 }

@@ -1,3 +1,4 @@
+@font-face { font-family: "Patrick Hand"; src: url(/static/fonts/PatrickHand.ttf) format("truetype"); font-display: swap; }
 :root {
   --bg:      #0d0d1a;
   --surface: #1a1a2e;
@@ -76,18 +77,22 @@ header.page p { color: var(--muted); font-size: .85rem; margin-top: 4px; }
 
 /* ── home buttons ── */
 .big-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.big-btn { border: 0; border-radius: 16px; padding: 22px 14px; min-height: 120px; color: #fff; text-align: left;
-  display: flex; flex-direction: column; justify-content: space-between; gap: 8px; position: relative; overflow: hidden;
-  transition: transform .15s, filter .15s; }
-.big-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
-.big-btn .emoji { font-size: 2rem; }
-.big-btn .label { font-size: 1.25rem; font-weight: 700; }
-.big-btn .sub { font-size: .8rem; opacity: .85; }
-.big-btn.kitchen { background: linear-gradient(135deg, #43a047, #2e7d32); }
-.big-btn.pantry  { background: linear-gradient(135deg, #d9822b, #a85a14); }
-.big-btn.grocery { background: linear-gradient(135deg, #4a90d9, #2c64a8); }
-.big-btn.recipes { background: linear-gradient(135deg, #c0407a, #8e2457); }
-.big-btn .badge { position: absolute; top: 12px; right: 12px; background: rgba(0,0,0,.3); border-radius: 12px;
+.big-btn { border: 1px solid var(--border); border-radius: 16px; padding: 0; aspect-ratio: 4/3; color: #fff; text-align: left;
+  position: relative; overflow: hidden; background: var(--surface); transition: transform .2s, box-shadow .2s; }
+.big-btn:hover { transform: scale(1.02); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.big-btn .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.big-btn .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 20px 12px 9px; line-height: 1.2;
+  background: linear-gradient(transparent, rgba(0,0,0,.6) 40%, rgba(0,0,0,.88)); }
+.big-btn .label { font-size: 1.15rem; font-weight: 700; }
+.big-btn .sub { font-size: .76rem; color: #ddd; }
+/* phones: a taller card, so the caption sits mostly below the picture */
+@media (max-width: 520px) {
+  .big-btn { aspect-ratio: 1; background: #0b0b14; }
+  .big-btn .scene { height: auto; -webkit-mask-image: linear-gradient(#000 76%, transparent 99%); mask-image: linear-gradient(#000 76%, transparent 99%); }
+  .big-btn .cap { padding-top: 16px; background: linear-gradient(transparent, rgba(11,11,20,.8) 35%, #0b0b14 75%); }
+  .big-btn .label { font-size: 1.05rem; }
+}
+.big-btn .badge { position: absolute; top: 12px; right: 12px; background: var(--red); color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); border-radius: 12px;
   padding: 2px 9px; font-size: .8rem; font-weight: 700; }
 @media (min-width: 760px) { .big-grid { grid-template-columns: repeat(4, 1fr); } }
 
@@ -189,7 +194,9 @@ body.no-enter .zoom-in { animation: none; }
   border-bottom: 3px solid transparent; }
 .shelf-body .mini img { width: 100%; height: 100%; object-fit: contain; }
 .shelf-body .mini .ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; }
-.shelf-body .mini.crit { border-bottom-color: var(--red); }
+.shelf-body .mini { position: relative; }
+.shelf-body .mini .warn { position: absolute; top: -6px; right: -7px; background: var(--red); color: #fff; font-size: .72rem;
+  font-weight: 700; line-height: 1; border-radius: 10px; padding: 3px 5px; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 .shelf-body .mini.low { border-bottom-color: var(--amber); }
 .shelf-body .more { color: var(--muted); font-size: .85rem; align-self: center; white-space: nowrap; }
 .shelf-body .hint { color: var(--muted); font-size: .85rem; align-self: center; font-style: italic; }
@@ -391,7 +398,7 @@ footer.status { color: var(--muted); font-size: .72rem; text-align: center; marg
 .mbody { display: flex; flex-direction: column; gap: 14px; }
 
 /* ── container jars (jars.js) ── */
-.stock-jar { flex: none; display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; width: 66px; padding-bottom: 2px; }
+.stock-jar { flex: none; display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; min-width: 66px; max-width: 170px; padding-bottom: 2px; }
 svg.jar { display: block; overflow: visible; }
 svg.jar[data-sid] { cursor: pointer; }
 .jar-glass { fill: rgba(205, 228, 236, .10); }
@@ -403,22 +410,40 @@ svg.jar pattern circle { fill: rgba(0, 0, 0, .22); }
 .jar-thread { stroke: rgba(169, 195, 204, .7); stroke-width: .8; }
 .jar-lid { stroke: #6f7882; stroke-width: .5; }
 .jar-ridges line { stroke: rgba(70, 78, 88, .45); stroke-width: .5; }
+.jar-seam, .jar-seal { stroke: rgba(70, 78, 88, .35); stroke-width: .6; }
+.jar-seal { stroke: rgba(120, 128, 138, .7); stroke-width: 1; }
+.jar-lid-red { stroke: #6a1020; stroke-width: .5; }
+.jar-lid-teal { stroke: #0f5f5c; stroke-width: .5; }
+.jar-seam-teal { stroke: rgba(0, 50, 48, .35); stroke-width: .6; }
+.jar-seam-red { stroke: rgba(60, 0, 10, .35); stroke-width: .6; }
+.jar-spout { fill: rgba(225, 235, 240, .55); stroke: #a9c3cc; stroke-width: .8; }
+.jar-grip { stroke-width: .9; opacity: .8; }
+.jar-wheel { fill: #4a4f56; } .jar-hub { fill: #9aa1a9; } .jar-wheel-axle { fill: #c9ced3; }
+.jar-tint { fill: none; }
+.jar-cap { stroke: #9e9486; stroke-width: .5; }
+.jar-cap-rim { stroke: rgba(120, 110, 96, .45); stroke-width: .5; }
+.jar-cap-loop { fill: none; stroke: #a89e90; stroke-width: .8; }
+.tint-brown .jar-glass { fill: rgba(120, 66, 24, .30); }
+.tint-brown .jar-tint { fill: rgba(96, 58, 28, .38); }
+.tint-brown .jar-edge { stroke: #7a4a22; }
 .clabel { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
 .cpick { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
 .cbtn { display: flex; align-items: flex-end; gap: 6px; padding: 5px 10px 5px 6px; border: 1px solid var(--border);
   background: var(--surface); color: var(--text); border-radius: 10px; font-size: .82rem; text-align: left; line-height: 1.15; }
 .cbtn small { display: block; color: var(--muted); font-size: .7rem; }
 .cbtn.sel { border-color: var(--accent); background: rgba(74, 144, 217, .16); }
-.cbtn .cicon { display: flex; align-items: flex-end; justify-content: center; width: 22px; height: 40px; }
+.cbtn .cicon { display: flex; align-items: flex-end; justify-content: center; min-width: 22px; height: 40px; }
 .cbtn .cother-ic { align-items: center; font-size: 1rem; color: var(--muted); }
 .cpick .cother { flex: 1 1 140px; min-width: 120px; }
-/* every jar's viewBox is 100 units tall, so a shared CSS height keeps them to scale */
-.stock-jar svg.jar { height: 115px; width: auto; }
+/* height follows each container's viewBox height (--jh units) so they stay to scale;
+   the big pantry bins are capped so they don't swamp the row */
+.stock-jar svg.jar { height: calc(var(--jh, 100) * 1.15px); max-height: 150px; width: auto; }
+.cbtn .cicon svg { height: 40px; width: auto; max-width: 50px; }
 @media (max-width: 520px) {
-  .stock-jar { width: 44px; } .stock-jar svg.jar { height: 84px; }
+  .stock-jar { min-width: 44px; max-width: 110px; } .stock-jar svg.jar { height: calc(var(--jh, 100) * .84px); max-height: 110px; }
   .cpick { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
   .cbtn { padding: 4px 6px 4px 4px; font-size: .76rem; gap: 4px; }
-  .cbtn .cicon { width: 18px; height: 34px; } .cbtn .cicon svg { height: 34px; width: auto; }
+  .cbtn .cicon { min-width: 18px; height: 34px; } .cbtn .cicon svg { height: 34px; width: auto; max-width: 40px; }
   .cpick .cother { grid-column: 1 / -1; }
 }
 .jar-size { font-size: .75rem; color: var(--muted); text-align: center; line-height: 1.2; }
@@ -461,3 +486,26 @@ svg.jar pattern circle { fill: rgba(0, 0, 0, .22); }
 .cats .chip.on { background: rgba(245, 197, 24, .13); color: var(--gold); border-color: rgba(245, 197, 24, .55); font-weight: 600; }
 .cats .chip:not(.on):not(.ghost) { color: var(--muted); }
 .cats .chip.zero .n { opacity: .4; }
+
+/* ── kitchen area: items in their containers (stockVisual) ── */
+.jar-photo-bg { fill: var(--tile); }
+.jar-photo-ghost { opacity: .22; }
+.jar-photo-line { fill: rgba(255, 255, 255, .75); }
+.tile .pic.v-jar, .shelf-body .mini.v-jar { background: none; display: flex; align-items: flex-end; justify-content: center; }
+.tile .pic.v-jar { background: var(--surface); }
+.shelf-body .mini.v-jar { width: auto; padding: 0; }
+/* out of flow, so a tall container can't stretch its square tile */
+.v-jar { position: relative; }
+.v-jar > svg.jar { position: absolute; left: 6%; top: 5%; width: 88%; height: 90%; }
+/* on a closed shelf each container is only as wide as itself, so jars sit close together */
+.shelf-body .mini.v-jar > svg.jar { position: static; width: min(70px, calc(67px * var(--jw) / var(--jh))); height: auto; }
+/* name labels: containers are drawn bigger on a closed shelf so the writing is readable */
+.shelf-body .mini.v-labels { height: auto; }
+.shelf-body .mini.v-labels > svg.jar { width: min(120px, calc(112px * var(--jw) / var(--jh))); }
+.jar-label rect { fill: #fbf4df; stroke: rgba(90, 70, 40, .45); stroke-width: .4; }
+.jar-label text { font-family: "Patrick Hand", cursive; fill: #2a2320; text-anchor: middle; }
+
+/* ⚠ badges open Running low; the invisible ring makes them easier to tap */
+.badge[data-go], .alert[data-go] { cursor: pointer; }
+.badge[data-go]::after, .alert[data-go]::after { content: ""; position: absolute; inset: -10px; }
+.badge[data-go]:hover, .alert[data-go]:hover { filter: brightness(1.25); }

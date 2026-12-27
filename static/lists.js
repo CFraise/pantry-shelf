@@ -2,9 +2,12 @@
 // ── Running low, put-away, duplicates, grocery lists ────────────────────────
 
 // ── running low ─────────────────────────────────────────────────────────────
-route(/^\/low$/, () => {
-  const sp = UI.lowSpace;
-  const all = lowStock(sp);
+// #/low, #/low?space=kitchen, or #/low?loc=3 for one area or bin (from its ⚠ badge).
+route(/^\/low$/, p => {
+  const loc = IX.loc.get(+p.get("loc")) || null;
+  const sp = loc ? "" : ["kitchen", "pantry"].includes(p.get("space")) ? p.get("space") : "all";
+  UI.lowSpace = sp || "all"; UI.lowLoc = loc ? loc.id : null;
+  const all = lowStock(UI.lowSpace, UI.lowLoc);
   const groups = [
     ["Empty", "Nothing left", all.filter(x => x.st.level === 0)],
     ["10% or less", "Almost gone", all.filter(x => x.st.level === 1)],
@@ -17,23 +20,23 @@ route(/^\/low$/, () => {
       <div class="acts">${onAnyList(ing.id) ? `<span class="src">on list</span>`
         : `<button class="btn small blue" data-act="low-add" data-id="${ing.id}" data-space="${st.space}">🛒</button>`}
         <button class="btn small green" data-act="stock-full" data-sid="${st.id}">Full</button></div></div>`;
-  return `<div class="toolbar">${backBtn("#/", "‹ Home")}</div>
+  return `<div class="toolbar">${loc ? backBtn(`#/${loc.space}`, loc.space === "kitchen" ? "‹ Kitchen" : "‹ Pantry") : backBtn("#/", "‹ Home")}</div>
   <header class="page"><h1>⚠️ Running Low</h1><p>Everything at 20% or less</p></header>
   <div class="chips" style="justify-content:center">
-    ${[["all", "Everywhere"], ["kitchen", "🍳 Kitchen"], ["pantry", "🥫 Pantry"]].map(([k, l]) =>
+    ${loc ? `<button class="chip on">📍 ${esc(loc.name)} (${all.length})</button>` : ""}${[["all", "Everywhere"], ["kitchen", "🍳 Kitchen"], ["pantry", "🥫 Pantry"]].map(([k, l]) =>
       `<button class="chip ${sp === k ? "on" : ""}" data-act="low-space" data-k="${k}">${l} (${lowStock(k).length})</button>`).join("")}</div>
   ${all.length ? groups.map(([t, sub, list]) => list.length ? `
     <div class="section-title"><h2>${t}</h2><span class="sub">${sub} · ${list.length}</span></div>
     <div class="toolbar"><span class="spacer"></span>
       <button class="btn small blue" data-act="low-add-all" data-lvl="${list[0].st.level}">🛒 Add all ${list.length} to a list</button></div>
     <div class="rows">${list.map(row).join("")}</div>` : "").join("")
-    : `<div class="empty-note">🎉 Nothing is running low${sp !== "all" ? ` in the ${sp}` : ""}.</div>`}`;
+    : `<div class="empty-note">🎉 Nothing is running low${loc ? ` in ${esc(loc.name)}` : sp !== "all" ? ` in the ${sp}` : ""}.</div>`}`;
 });
 
-ACT["low-space"] = el => { UI.lowSpace = el.dataset.k; render(); };
+ACT["low-space"] = el => { go(el.dataset.k === "all" ? "/low" : `/low?space=${el.dataset.k}`); };
 ACT["low-add"] = el => addToGrocery([{ ingredient_id: +el.dataset.id, source: el.dataset.space }]);
 ACT["low-add-all"] = el => {
-  const items = lowStock(UI.lowSpace).filter(x => x.st.level === +el.dataset.lvl && !onAnyList(x.ing.id));
+  const items = lowStock(UI.lowSpace, UI.lowLoc).filter(x => x.st.level === +el.dataset.lvl && !onAnyList(x.ing.id));
   const seen = new Set();
   const uniq = items.filter(x => !seen.has(x.ing.id) && seen.add(x.ing.id));
   if (!uniq.length) { toast("They're all on a list already"); return; }
