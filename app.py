@@ -3,12 +3,16 @@ from __future__ import annotations
 
 import os
 import re
+import tempfile
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 
+import auth
 import backup
 import db
 import koi_mirror
+import meals
+import paprika
 import sources
 import store
 
@@ -16,6 +20,7 @@ app = Flask(__name__, static_folder="static", static_url_path="/static")
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 
 db.init()
+auth.init(app)
 koi_mirror.start()
 backup.start()
 
@@ -86,6 +91,7 @@ def snapshot():
     snap = store.snapshot()
     b = backup.list_backups()
     snap["last_backup"] = b[0]["created"] if b else None
+    snap["user"] = auth.user()
     return jsonify(snap)
 
 
@@ -311,6 +317,68 @@ def recipe_browse():
         return jsonify(sources.browse_mealdb(q))
     except Exception as e:  # noqa: BLE001
         return jsonify({"error": str(e)}), 502
+
+
+@app.post("/api/recipes/import-paprika")
+def recipe_import_paprika():
+    """Starts a background import; poll the GET below for progress."""
+    request.max_content_length = 1024 * 1024 * 1024      # exports carry every photo
+    f = request.files.get("file")
+    if not f:
+        return jsonify({"error": "no file"}), 400
+    fd, path = tempfile.mkstemp(suffix=".paprika")
+    os.close(fd)
+    f.save(path)
+    return jsonify(paprika.start(path))
+
+
+@app.get("/api/recipes/import-paprika/<job>")
+def recipe_import_status(job):
+    return jsonify(paprika.status(job))
+
+
+# ── meal plan & cooking log ───────────────────────────────────────────────────
+
+@app.get("/api/plan")
+def plan_week():
+    return jsonify(meals.week(request.args.get("start", "")))
+
+
+@app.post("/api/plan")
+def plan_add():
+    return jsonify(meals.add_plan(body()))
+
+
+@app.patch("/api/plan/<int:pid>")
+def plan_update(pid):
+    return jsonify(meals.update_plan(pid, body()))
+
+
+@app.delete("/api/plan/<int:pid>")
+def plan_delete(pid):
+    meals.delete_plan(pid)
+    return jsonify({"ok": True})
+
+
+@app.get("/api/cooks")
+def cooks_list():
+    return jsonify(meals.list_cooks(request.args.get("recipe", type=int)))
+
+
+@app.post("/api/cooks")
+def cooks_add():
+    return jsonify(meals.add_cook(body()))
+
+
+@app.patch("/api/cooks/<int:kid>")
+def cooks_update(kid):
+    return jsonify(meals.update_cook(kid, body()))
+
+
+@app.delete("/api/cooks/<int:kid>")
+def cooks_delete(kid):
+    meals.delete_cook(kid)
+    return jsonify({"ok": True})
 
 
 @app.post("/api/recipe-collections")

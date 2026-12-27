@@ -29,23 +29,38 @@ function haveBar(lineIds) {
 const stars = (n, big) => `<span class="stars ${big ? "big" : ""}">${[1, 2, 3, 4, 5].map(i =>
   big ? `<button data-act="rate" data-n="${i}" class="${i <= n ? "" : "off"}">★</button>` : `<span class="${i <= n ? "" : "off"}">★</span>`).join("")}</span>`;
 
+// [name, normal direction, reversed, value (null = always last), biggest first?]
+const RECIPE_SORTS = {
+  name: ["Name", "A–Z", "Z–A", null, false],
+  rating: ["Rating", "Highest first", "Lowest first", r => r.rating || null, true],
+  recent: ["Date added", "Newest first", "Oldest first", r => r.created_at, true],
+  times: ["Times made", "Most first", "Least first", r => r.made || 0, true],
+  made: ["Last made", "Latest first", "Longest ago first", r => r.last_made || null, true],
+  ready: ["Missing ingredients", "Fewest first", "Most first", r => missing(r), false],
+};
+function sortRecipes(list) {
+  const [, , , val, desc] = RECIPE_SORTS[UI.recipeSort], az = (a, b) => a.title.localeCompare(b.title);
+  if (!val) return list.sort((a, b) => (UI.recipeRev ? az(b, a) : az(a, b)));
+  const dir = desc !== UI.recipeRev ? -1 : 1;
+  return list.sort((a, b) => {
+    const x = val(a), y = val(b);
+    if (x === null || y === null) return (x === null) - (y === null) || az(a, b);
+    return (x < y ? -dir : x > y ? dir : 0) || az(a, b);
+  });
+}
+
 // ── book ────────────────────────────────────────────────────────────────────
 route(/^\/recipes$/, () => {
   let list = S.recipes.filter(r => !UI.recipeCol || r.collections.includes(UI.recipeCol));
   const q = UI.recipeQ.trim().toLowerCase();
   if (q) list = list.filter(r => r.title.toLowerCase().includes(q));
-  const sorters = {
-    name: (a, b) => a.title.localeCompare(b.title),
-    rating: (a, b) => b.rating - a.rating || a.title.localeCompare(b.title),
-    recent: (a, b) => b.created_at.localeCompare(a.created_at),
-    ready: (a, b) => missing(a) - missing(b) || a.title.localeCompare(b.title),
-  };
-  list.sort(sorters[UI.recipeSort]);
+  sortRecipes(list);
   window.afterRender = () => {
     const i = $("#rq");
     if (i) i.oninput = () => { UI.recipeQ = i.value; const pos = i.selectionStart; render(); const j = $("#rq"); j.focus(); j.setSelectionRange(pos, pos); };
   };
   return `<div class="toolbar">${backBtn("#/", "‹ Home")}<span class="spacer"></span>
+    <button class="btn" data-go="#/cooked">🍽️ History</button>
     <button class="btn primary" data-act="recipe-add">+ Add recipe</button></div>
   <header class="page"><h1>📖 Recipes</h1><p>Your recipe book</p></header>
   <div class="chips">
@@ -53,14 +68,14 @@ route(/^\/recipes$/, () => {
     ${S.recipe_collections.map(c => `<button class="chip ${UI.recipeCol === c.id ? "on" : ""}" data-act="rcol" data-id="${c.id}">${esc(c.name)} (${S.recipes.filter(r => r.collections.includes(c.id)).length})</button>`).join("")}
     <button class="chip" data-act="rcol-manage" title="Add, rename or remove collections">⚙️</button></div>
   <div class="toolbar"><input id="rq" type="search" placeholder="Filter recipes…" value="${esc(UI.recipeQ)}" style="flex:1;min-width:150px">
-    <select id="rsort" data-act-change="rsort" style="width:auto">
-      ${[["name", "A–Z"], ["rating", "Top rated"], ["recent", "Recently added"], ["ready", "Fewest missing"]].map(([k, l]) =>
-        `<option value="${k}" ${UI.recipeSort === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+    <select id="rsort" data-act-change="rsort" style="width:auto" aria-label="Sort by">
+      ${Object.entries(RECIPE_SORTS).map(([k, [l]]) => `<option value="${k}" ${UI.recipeSort === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+    <button class="btn" data-act="rsort-flip" title="Reverse the order">⇅ ${RECIPE_SORTS[UI.recipeSort][UI.recipeRev ? 2 : 1]}</button></div>
   ${list.length ? `<div class="recipe-grid">${list.map(r => `<button class="recipe-card" data-go="#/recipes/${r.id}">
       <div class="img">${r.image ? `<img src="${imgSrc(r.image)}" alt="" loading="lazy">` : "🍽️"}</div>
       <div class="body"><b>${esc(r.title)}</b>${stars(r.rating)}
-        ${haveBar(r.line_ids)}<small>${haveText(r)}${r.total_time ? ` · ${esc(r.total_time)}` : ""}</small></div></button>`).join("")}</div>`
-    : `<div class="empty-note">${S.recipes.length ? "No recipes match." : "No recipes yet. Add one from a website, paste one in, or browse TheMealDB."}</div>`}`;
+        ${haveBar(r.line_ids)}<small>${haveText(r)}${r.total_time ? ` · ${esc(r.total_time)}` : ""}${r.made ? ` · made ${r.made}×` : ""}</small></div></button>`).join("")}</div>`
+    : `<div class="empty-note">${S.recipes.length ? "No recipes match." : "No recipes yet. Add one from a website, bring them over from Paprika, paste one in, or browse TheMealDB."}</div>`}`;
 });
 
 function haveText(r) {
@@ -72,8 +87,9 @@ const missing = r => r.line_ids.filter(id => ["out", "low"].includes(lineStatus(
 
 ACT.rcol = el => { UI.recipeCol = +el.dataset.id; render(); };
 document.addEventListener("change", e => {
-  if (e.target.id === "rsort") { UI.recipeSort = e.target.value; render(); }
+  if (e.target.id === "rsort") { UI.recipeSort = e.target.value; UI.recipeRev = false; render(); }
 });
+ACT["rsort-flip"] = () => { UI.recipeRev = !UI.recipeRev; render(); };
 
 ACT["rcol-manage"] = () => {
   const m = openModal("");
@@ -112,44 +128,66 @@ async function loadRecipe(id) {
   return r;
 }
 
-route(/^\/recipes\/(\d+)$/, (p, idStr) => {
-  const id = +idStr;
+// Where it came from: a link if it's a web address, otherwise words ("Grandma", a cookbook).
+function sourceHtml(src) {
+  if (!src) return "";
+  let html = `Source: ${esc(src)}`;
+  if (/^(https?:\/\/|www\.)\S+$/i.test(src)) try {
+    const u = new URL(/^www\./i.test(src) ? `https://${src}` : src);
+    html = `<a href="${esc(u.href)}" target="_blank" rel="noopener">${esc(u.hostname)} ↗</a>`;
+  } catch (_) { /* not a real address: show it as text */ }
+  return `<p class="muted" style="margin-top:6px;font-size:.85rem">${html}</p>`;
+}
+
+// The full recipe if it's loaded, undefined while it's being fetched, null if it's gone.
+function recipeFor(id) {
   const summary = IX.recipe.get(id);
-  if (!summary) return `<div class="empty-note">That recipe is gone. ${backBtn("#/recipes")}</div>`;
+  if (!summary) return null;
   const r = RCACHE.get(id);
   // Line matches can change when ingredients are added, so refetch if the snapshot disagrees.
   const sig = id + ":" + JSON.stringify(summary.line_ids);
   if ((!r || JSON.stringify(r.line_ids) !== JSON.stringify(summary.line_ids)) && !RFETCHED.has(sig)) {
     RFETCHED.add(sig);   // fetch once per change, never loop
-    loadRecipe(id).then(() => { if (location.hash === `#/recipes/${id}`) render(); }).catch(e => toast(e.message, { err: true }));
+    loadRecipe(id).then(() => { if (curRecipeId() === id) render(); }).catch(e => toast(e.message, { err: true }));
   }
+  return r;
+}
+
+route(/^\/recipes\/(\d+)$/, (p, idStr) => {
+  const id = +idStr, r = recipeFor(id), summary = IX.recipe.get(id);
+  if (r === null) return `<div class="empty-note">That recipe is gone. ${backBtn("#/recipes")}</div>`;
   if (!r) return `<div class="spinner"></div>`;
+  const st = cookState(id);
   const sel = RSEL.get(id) || new Set();
   RSEL.set(id, sel);
   const lines = r.ingredients.map((text, i) => {
     const s = lineStatus(summary.line_ids[i] ?? r.line_ids[i]);
     return `<label class="ing-line ${s.cls}"><input type="checkbox" data-line="${i}" ${sel.has(i) ? "checked" : ""}>
-      <span class="txt">${esc(text)}<span class="st">${esc(s.label)}</span></span>
+      <span class="txt">${amountHtml(text, id)}<span class="st">${esc(s.label)}</span></span>
       <button class="icon-btn" data-act="rlink" data-i="${i}" title="Link to an ingredient">🔗</button></label>`;
   }).join("");
   window.afterRender = () => {
     $$("[data-line]").forEach(cb => cb.onchange = () => { cb.checked ? sel.add(+cb.dataset.line) : sel.delete(+cb.dataset.line); render(); });
-    $$(".directions li").forEach(li => li.onclick = () => li.classList.toggle("done"));
+    $$(".directions li").forEach((li, i) => li.onclick = e => { if (e.target.closest(".unit-pick")) return; const s = cookState(id); s.steps = flip(s.steps, i); saveCook(id, s); render(); });
   };
   return `<div class="toolbar">${backBtn("#/recipes", "‹ Recipes")}<span class="spacer"></span>
     <button class="btn small" data-act="recipe-edit" data-id="${id}">✏️ Edit</button>
     <button class="btn small red" data-act="recipe-del" data-id="${id}">🗑️</button></div>
   <div class="recipe-hero"><div class="img">${r.image ? `<img src="${imgSrc(r.image)}" alt="">` : "🍽️"}</div>
-    <div><h1>${esc(r.title)}</h1>${stars(r.rating, true)}
+    <div><h1>${esc(r.title)}</h1>${stars(r.rating, true)}<div>${madeLine(summary)}</div>
       <div class="meta">${[["Serves", r.servings], ["Prep", r.prep_time], ["Cook", r.cook_time], ["Total", r.total_time]]
         .filter(([, v]) => v).map(([k, v]) => `<span>${k}: <b style="color:var(--text)">${esc(v)}</b></span>`).join("")}</div>
       ${r.description ? `<p style="font-size:.9rem;line-height:1.45;color:#c8c8d8">${esc(r.description)}</p>` : ""}
-      ${r.source_url ? `<p style="margin-top:6px;font-size:.82rem"><a href="${esc(r.source_url)}" target="_blank" rel="noopener">${esc(new URL(r.source_url, location.href).hostname)} ↗</a></p>` : ""}
+      ${sourceHtml(r.source_url)}
       <div class="chips" style="margin-top:10px">${S.recipe_collections.map(c =>
         `<button class="chip ${r.collections.includes(c.id) ? "on" : ""}" data-act="rtogglecol" data-id="${c.id}">${esc(c.name)}</button>`).join("")}</div>
     </div></div>
+  <div class="recipe-go"><button class="btn primary" data-go="#/recipes/${id}/cook">👩‍🍳 Cooking mode</button>
+    <button class="btn green" data-act="made" data-id="${id}">🍽️ I made this</button>
+    <button class="btn" data-act="plan-recipe" data-id="${id}">📅 Plan it</button></div>
   <div class="recipe-cols">
     <div><div class="section-title"><h2>Ingredients</h2></div>
+      ${scaleControls(id, r.servings)}
       <div class="legend" style="margin:8px 0"><span><i style="background:var(--green)"></i>have</span><span><i style="background:var(--amber)"></i>low</span>
         <span><i style="background:var(--red)"></i>out</span><span><i style="background:var(--border)"></i>not tracked</span></div>
       <div class="toolbar" style="margin-bottom:8px">
@@ -158,8 +196,9 @@ route(/^\/recipes\/(\d+)$/, (p, idStr) => {
         <button class="btn small blue" data-act="rsel-add" ${sel.size ? "" : "disabled"}>🛒 Add ${sel.size || ""} to list</button></div>
       ${lines || `<p class="muted">No ingredients listed.</p>`}</div>
     <div><div class="section-title"><h2>Directions</h2><span class="sub">tap a step to cross it off</span></div>
-      <ol class="directions" style="margin-top:10px">${r.directions.map(d => `<li><span>${esc(d)}</span></li>`).join("")}</ol>
-      ${r.notes ? `<div class="section-title" style="margin-top:16px"><h2>Notes</h2></div><p style="white-space:pre-wrap;line-height:1.5;margin-top:8px">${esc(r.notes)}</p>` : ""}</div>
+      <ol class="directions" style="margin-top:10px">${r.directions.map((d, i) => `<li class="${st.steps.includes(i) ? "done" : ""}"><span>${amountHtml(d, id, true)}</span></li>`).join("")}</ol>
+      ${r.notes ? `<div class="section-title" style="margin-top:16px"><h2>Notes</h2></div><p style="white-space:pre-wrap;line-height:1.5;margin-top:8px">${esc(r.notes)}</p>` : ""}
+      <div id="made-log" style="margin-top:18px">${madeSection(id)}</div></div>
   </div>`;
 });
 
@@ -186,7 +225,7 @@ ACT["rsel-add"] = () => {
   const id = curRecipeId(), r = RCACHE.get(id), sel = RSEL.get(id);
   const items = [...sel].sort((a, b) => a - b).map(i => {
     const iid = r.line_ids[i];
-    return iid ? { ingredient_id: iid, source: "recipe", recipe_id: id } : { text: r.ingredients[i], source: "recipe", recipe_id: id };
+    return iid ? { ingredient_id: iid, source: "recipe", recipe_id: id } : { text: amountText(r.ingredients[i], amountOpts(id)).text, source: "recipe", recipe_id: id };
   });
   addToGrocery(items, { title: `Add ${plural(items.length, "ingredient")} from ${r.title} to…` });
   sel.clear();
@@ -232,10 +271,12 @@ ACT["recipe-add"] = () => {
   const m = openModal(`<h2>Add a recipe</h2>
     <form id="rurl" class="add-item"><input type="url" placeholder="Paste a recipe link: https://…" required><button class="btn primary">Import</button></form>
     <div class="rows">
+      <label class="row clickable" style="text-align:left"><div class="thumb">🌶️</div><div class="main"><b>Import from Paprika</b><small>Choose a .paprikarecipes export. Photos, ratings and categories come too</small></div><input type="file" data-paprika hidden></label>
       <button class="row clickable" data-browse style="text-align:left"><div class="thumb">🌍</div><div class="main"><b>Browse recipes</b><small>Search TheMealDB's free recipe collection</small></div></button>
       <button class="row clickable" data-paste style="text-align:left"><div class="thumb">📋</div><div class="main"><b>Paste recipe text</b><small>For sites that block importing: copy the recipe from your browser</small></div></button>
       <button class="row clickable" data-blank style="text-align:left"><div class="thumb">✍️</div><div class="main"><b>Type it in</b><small>Start from a blank recipe</small></div></button>
     </div>`);
+  $("[data-paprika]", m.el).onchange = e => { const f = e.target.files[0]; if (f) { closeModal(m); importPaprika(f); } };
   $("#rurl", m.el).onsubmit = async e => {
     e.preventDefault();
     const btn = $("button", e.target), url = $("input", e.target).value.trim();
@@ -259,10 +300,43 @@ ACT["recipe-add"] = () => {
   setTimeout(() => $("#rurl input", m.el).focus(), 50);
 };
 
+// Upload a Paprika export, then watch the server work through it.
+async function importPaprika(file) {
+  if (!S.user && !await logIn()) return;        // before sending a big file
+  let open = true;
+  const m = openModal(`<h2>🌶️ Importing from Paprika</h2><div id="pap"></div>`, { onClose: () => { open = false; } });
+  const show = html => { if (open) $("#pap", m.el).innerHTML = html; };
+  show(`<p>Uploading ${esc(file.name)} (${(file.size / 1048576).toFixed(1)} MB)…</p><div class="spinner"></div>`);
+  try {
+    const fd = new FormData();
+    fd.append("file", file);
+    let j = await api("POST", "/api/recipes/import-paprika", fd);
+    while (j.state === "running") {
+      show(`<p>${j.total ? `Recipe ${Math.min(j.done + 1, j.total)} of ${j.total}` : "Reading the file…"}</p>
+        <div class="progress"><i style="width:${j.total ? j.done / j.total * 100 : 0}%"></i></div>
+        <p class="muted" style="font-size:.85rem;margin-top:8px">You can close this. It carries on in the background.</p>`);
+      await new Promise(r => setTimeout(r, 1000));
+      const { state, error, ...rest } = await fetch(`/api/recipes/import-paprika/${j.id}`).then(r => r.json());
+      if (!state) throw new Error(error || "The import stopped");
+      j = { state, error_text: error, ...rest };
+    }
+    if (j.state === "failed") throw new Error(j.error_text || j.error);
+    await refresh();
+    show(`<p><b>${plural(j.added, "recipe")} added.</b>${j.skipped ? ` ${j.skipped} already here, skipped.` : ""}</p>
+      ${j.no_photo ? `<p class="muted">${plural(j.no_photo, "photo")} couldn't be read.</p>` : ""}
+      ${j.failed.length ? `<p style="color:#ff8a80">Couldn't read: ${j.failed.map(esc).join(", ")}</p>` : ""}
+      <div class="actions"><button class="btn primary" data-ok>Done</button></div>`);
+    if (open) $("[data-ok]", m.el).onclick = () => closeModal(m); else toast(`Paprika import: ${plural(j.added, "recipe")} added`);
+  } catch (err) {
+    show(`<p style="color:#ff8a80">${esc(err.message)}</p>`);
+    if (!open) toast(err.message, { err: true });
+  }
+}
+
 function pasteRecipe() {
   const m = openModal(`<h2>Paste a recipe</h2>
     <p class="muted" style="font-size:.85rem">Copy the whole recipe (title, ingredients and steps) from the page and paste it here. Headings like “Ingredients” and “Instructions” help it split things up; you can fix anything on the next screen.</p>
-    <label class="field">Recipe URL (optional, kept as the source)<input id="psrc" type="url" placeholder="https://…"></label>
+    <label class="field">Source (optional)<input id="psrc" placeholder="A link, a cookbook, or whose recipe it is"></label>
     <textarea id="ptext" rows="14" placeholder="Banana Bread&#10;Ingredients&#10;3 ripe bananas&#10;…&#10;Instructions&#10;1. Preheat the oven…"></textarea>
     <div class="actions"><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-go-parse>Next ›</button></div>`, { wide: true });
   $("[data-cancel]", m.el).onclick = () => closeModal(m);
@@ -317,7 +391,7 @@ function recipeEditor(r) {
     <label class="field">Ingredients (one per line)<textarea name="ingredients" rows="10">${esc((r.ingredients || []).join("\n"))}</textarea></label>
     <label class="field">Directions (one step per line)<textarea name="directions" rows="10">${esc((r.directions || []).join("\n"))}</textarea></label>
     <label class="field">Notes<textarea name="notes" rows="3" placeholder="Your tweaks, e.g. half the sugar">${esc(r.notes || "")}</textarea></label>
-    <label class="field">Source URL<input name="source_url" value="${esc(r.source_url || "")}"></label>
+    <label class="field">Source<input name="source_url" placeholder="A link, a cookbook, or whose recipe it is" value="${esc(r.source_url || "")}"></label>
     <div><div class="field" style="margin-bottom:6px">Collections</div><div class="chips" id="ecols">${S.recipe_collections.map(c =>
       `<button class="chip ${(r.collections || []).includes(c.id) ? "on" : ""}" data-col="${c.id}">${esc(c.name)}</button>`).join("")}</div></div>
     <div><div class="field" style="margin-bottom:6px">Picture</div><div id="epic"></div></div>

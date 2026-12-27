@@ -497,7 +497,7 @@ function addToGrocery(items, { title } = {}) {
   const last = +localStorage.getItem("lastList") || null;
   const m = openModal(`<h2>${esc(title || (items.length === 1 ? `Add ${items[0].text || IX.ing.get(items[0].ingredient_id)?.name || "item"} to…` : `Add ${items.length} items to…`))}</h2>
     <div class="rows">${lists.map(l => `<button class="row clickable" data-list="${l.id}" style="text-align:left;${l.id === last ? "border-color:var(--gold)" : ""}">
-        <div class="main"><b>${l.pinned ? "📌 " : ""}${esc(l.name)}</b><small>${esc(l.store || "")} ${plural(l.items.filter(i => !i.checked).length, "item")} to buy</small></div></button>`).join("")}
+        ${storeLogo(l)}<div class="main"><b>${l.pinned ? "📌 " : ""}${esc(l.name)}</b><small>${esc(l.store || "")} ${plural(l.items.filter(i => !i.checked).length, "item")} to buy</small></div></button>`).join("")}
       <button class="row clickable" data-newlist style="text-align:left;border-style:dashed"><div class="main"><b>+ New list</b><small>Named after today's date unless you rename it</small></div></button></div>`);
   m.el.addEventListener("click", async e => {
     const t = e.target.closest("button");
@@ -527,7 +527,7 @@ function addToGrocery(items, { title } = {}) {
 async function newListPrompt() {
   const v = await promptBox("New grocery list", [
     { name: "name", label: "Name", placeholder: new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + " (default)" },
-    { name: "store", label: "Store", placeholder: "e.g. Costco, Superstore" },
+    { name: "store", type: "store" },
     { name: "pinned", label: "📌 Pin it (a staples list you reuse)", type: "checkbox" }], { submit: "Create" });
   if (!v) return null;
   return act(() => api("POST", "/api/lists", v));

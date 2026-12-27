@@ -5,7 +5,7 @@ let S = null;                     // snapshot from /api/snapshot
 const IX = { ing: new Map(), loc: new Map(), list: new Map(), recipe: new Map() };
 const UI = {                       // view state that survives re-renders
   editKitchen: false, editArea: false, editPantry: false,
-  openShelves: new Set(), lowSpace: "all", lowLoc: null, recipeCol: 0, recipeSort: "name", recipeQ: "",
+  openShelves: new Set(), lowSpace: "all", lowLoc: null, recipeCol: 0, recipeSort: "name", recipeRev: false, recipeQ: "",
   allHidden: new Set(), allSort: "category", allDesc: false, allArchived: false,
   shelfSort: (() => { try { return localStorage.getItem("shelfSort") || "az"; } catch (_) { return "az"; } })(),
   jarPhotos: (() => { try { return localStorage.getItem("jarPhotos") === "1"; } catch (_) { return false; } })(),
@@ -25,8 +25,41 @@ async function api(method, url, body) {
   const r = await fetch(url, opt);
   let data = null;
   try { data = await r.json(); } catch (_) { /* empty body */ }
+  // Looking is open to everyone; the first change on a device asks for a login, then carries on.
+  if (r.status === 401 && data?.login) {
+    if (await logIn()) return api(method, url, body);
+    throw new Error("Log in to make changes");
+  }
   if (!r.ok || (data && data.error)) throw new Error((data && data.error) || `${r.status} ${r.statusText}`);
   return data;
+}
+
+let _login = null;                 // one prompt at a time, however many saves are waiting
+function logIn() {
+  return _login ||= new Promise(res => {
+    const m = openModal(`<h2>🔒 Log in to make changes</h2>
+      <p class="muted" style="font-size:.9rem">Use your Koillection username and password, the same as movie-shelf. This device stays logged in.</p>
+      <form class="login"><label class="field">Username<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off"></label>
+        <label class="field">Password<input name="password" type="password" autocomplete="current-password"></label>
+        <p class="login-err" role="alert"></p>
+        <div class="actions"><button type="button" class="btn" data-cancel>Cancel</button><button class="btn primary">Log in</button></div></form>`,
+      { onClose: () => res(false) });
+    const f = $("form", m.el), btn = $(".btn.primary", f);
+    $("[data-cancel]", m.el).onclick = () => closeModal(m);
+    setTimeout(() => f.elements.username.focus(), 50);
+    f.onsubmit = async e => {
+      e.preventDefault();
+      btn.disabled = true; btn.textContent = "Checking…"; $(".login-err", f).textContent = "";
+      try {
+        const u = await api("POST", "/api/login", { username: f.elements.username.value, password: f.elements.password.value });
+        if (S) S.user = u.user;
+        m.onClose = null; closeModal(m); res(true);
+      } catch (err) {
+        $(".login-err", f).textContent = err.message;
+        btn.disabled = false; btn.textContent = "Log in";
+      }
+    };
+  }).finally(() => { _login = null; });
 }
 
 // Run an action, toast any error, then reload the snapshot.
@@ -107,14 +140,16 @@ function unplaced(space) {
 // ── shelf sort (applies to every shelf, bin and area view) ──────────────────
 // "Used" = how many times it's been refilled (see store._note_refill). A–Z breaks ties.
 const SHELF_SORTS = {
-  az: "A–Z", za: "Z–A", used: "Most used", unused: "Least used", full: "Most full", empty: "Least full",
+  az: "A–Z", za: "Z–A", used: "Most used", unused: "Least used", full: "Most full", empty: "Least full", color: "Color",
 };
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
 function sortStock(list, how = UI.shelfSort) {
   const key = {
     used: x => -(x.ing.refills || 0), unused: x => x.ing.refills || 0,
     full: x => -x.st.level, empty: x => x.st.level,
+    color: x => colorRank(x.ing.image),
   }[how];
+  if (how === "color") { list.forEach(key); awaitColors(list.map(x => x.ing.image)); }
   return list.sort((a, b) => (how === "za" ? byName(b.ing, a.ing)
     : (key ? key(a) - key(b) : 0) || byName(a.ing, b.ing)));
 }
@@ -287,6 +322,7 @@ function promptBox(title, fields, { submit = "Save" } = {}) {
     const m = openModal(`<h2>${esc(title)}</h2><form class="grid1" style="display:flex;flex-direction:column;gap:10px">
       ${fields.map(f => f.type === "checkbox"
         ? `<label class="place-toggle"><input type="checkbox" name="${f.name}" ${f.value ? "checked" : ""}> ${esc(f.label)}</label>`
+        : f.type === "store" ? storeField(f.value)
         : `<label class="field">${esc(f.label)}<input name="${f.name}" value="${esc(f.value || "")}" placeholder="${esc(f.placeholder || "")}"></label>`).join("")}
       <div class="actions"><button type="button" class="btn" data-no>Cancel</button><button class="btn primary">${esc(submit)}</button></div></form>`,
       { onClose: () => res(null) });
@@ -346,10 +382,15 @@ window.addEventListener("hashchange", () => { navigated = true; render(); window
 // Delegated clicks: data-go="#/x" navigates, data-act="name" runs ACT[name](el, event).
 const ACT = {};
 document.addEventListener("click", e => {
+  if (e.target.closest(".unit-pick")) return;      // a dropdown inside a tappable step
   const g = e.target.closest("[data-go]");
   if (g) { e.preventDefault(); go(g.dataset.go); return; }
   const a = e.target.closest("[data-act]");
   if (a && ACT[a.dataset.act]) { e.preventDefault(); e.stopPropagation(); ACT[a.dataset.act](a, e); }
+});
+
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches("[role=button][data-act]")) { e.preventDefault(); e.target.click(); }
 });
 
 const backBtn = (to, label = "‹ Back") => `<button class="back" data-go="${to}">${esc(label)}</button>`;
@@ -404,6 +445,8 @@ route(/^\/$/, () => {
       <span class="cap"><span class="label">Grocery List</span><br><span class="sub">${plural(activeLists().length, "list")} · ${toBuy} to buy</span></span></button>
     <button class="big-btn recipes" data-go="#/recipes">${sceneSvg("recipes")}
       <span class="cap"><span class="label">Recipes</span><br><span class="sub">${plural(S.recipes.length, "recipe")}</span></span></button>
+    <button class="big-btn plan" data-go="#/plan">${sceneSvg("plan")}
+      <span class="cap"><span class="label">Meal Plan</span><br><span class="sub">${S.plan.tonight.length ? `Tonight: ${esc(S.plan.tonight.join(", "))}` : S.plan.week ? `${plural(S.plan.week, "meal")} this week` : "Nothing planned yet"}</span></span></button>
   </div>
   <div class="quick-row">
     <button class="btn primary" data-act="add-ing">+ Add ingredient</button>
@@ -418,8 +461,14 @@ route(/^\/$/, () => {
   <footer class="status">${S.ingredients.length} ingredients ·
     Koillection mirror: ${k.enabled ? (k.error ? `<span style="color:var(--red)" title="${esc(k.error)}">error</span>`
       : `on (“${esc(k.collection)}”)${k.pending ? `, ${k.pending} pending` : ""}`) : "off"}
-    · Last backup: ${S.last_backup ? fmtDate(S.last_backup) : "not yet"}</footer>`;
+    · Last backup: ${S.last_backup ? fmtDate(S.last_backup) : "not yet"}
+    <div class="who">${S.user ? `👤 ${esc(S.user)} · <button data-act="backup-now">Back up now</button> · ${k.enabled ? `<button data-act="koi-resync">Re-send to Koillection</button> · ` : ""}<button data-act="log-out">Log out</button>`
+      : `<button data-act="log-in">🔒 Log in to make changes</button>`}</div></footer>`;
 });
+ACT["log-in"] = async () => { if (await logIn()) { await refresh(); toast(`Logged in as ${S.user}`); } };
+ACT["log-out"] = () => act(() => api("POST", "/api/logout"), { ok: "Logged out on this device" });
+ACT["backup-now"] = () => act(() => api("POST", "/api/backups"), { ok: "Backup saved" });
+ACT["koi-resync"] = () => act(() => api("POST", "/api/koillection/resync"), { ok: "Sending everything to Koillection" });
 
 // ── search ──────────────────────────────────────────────────────────────────
 // The same search box on home and every kitchen/pantry page. ``space`` lists

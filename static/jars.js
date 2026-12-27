@@ -253,6 +253,29 @@ function jarColorCached(img) {
   return null;
 }
 
+// Where a photo's colour falls when sorting: round the rainbow from red, then
+// whites, greys and blacks from light to dark, then things with no photo.
+function colorRank(img) {
+  const m = img && (jarColorCached(img) || "").match(/\d+/g);
+  if (m) {
+    const [r, g, b] = m.map(Number), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+    if (d < 24 || d / mx < .16) return 1000 - (r + g + b) / 3;
+    const h = 60 * (mx === r ? (g - b) / d : mx === g ? 2 + (b - r) / d : 4 + (r - g) / d);
+    return (h + 375) % 360;                       // pinkish reds start the row, not end it
+  }
+  return 2000;
+}
+// Colours are read from the photos in the background: redraw once they're in.
+let _colorWait = null;
+function awaitColors(imgs) {
+  const pending = imgs.map(i => _jarColors.get(i)).filter(c => c instanceof Promise);
+  if (_colorWait || !pending.length) return;
+  _colorWait = Promise.all(pending).then(cs => {
+    _colorWait = null;
+    if (cs.some(Boolean) && UI.shelfSort === "color") render();    // none readable: don't keep trying
+  });
+}
+
 // Average of the photo's "subject" pixels: skips transparency and the white
 // studio background, and leans towards saturated pixels so a red spice reads
 // red rather than the beige of its shading. Mostly-white photos (salt, flour)

@@ -114,7 +114,7 @@ CREATE TABLE IF NOT EXISTS purchases (
 CREATE TABLE IF NOT EXISTS recipes (
     id           INTEGER PRIMARY KEY,
     title        TEXT NOT NULL,
-    source_url   TEXT NOT NULL DEFAULT '',
+    source_url   TEXT NOT NULL DEFAULT '',     -- a link, or words: "Grandma", a cookbook
     image        TEXT,
     description  TEXT NOT NULL DEFAULT '',
     servings     TEXT NOT NULL DEFAULT '',
@@ -126,6 +126,7 @@ CREATE TABLE IF NOT EXISTS recipes (
     links        TEXT NOT NULL DEFAULT '{}',   -- JSON {line index: ingredient id, or 0 = "not tracked"}
     notes        TEXT NOT NULL DEFAULT '',
     rating       INTEGER NOT NULL DEFAULT 0,
+    import_uid   TEXT NOT NULL DEFAULT '',     -- Paprika's id, so re-importing skips it
     created_at   TEXT NOT NULL,
     updated_at   TEXT NOT NULL
 );
@@ -153,6 +154,29 @@ CREATE TABLE IF NOT EXISTS refills (
     at             TEXT NOT NULL
 );
 
+-- Meals planned per day. recipe_id is NULL for a typed-in name; title is
+-- kept either way so deleting a recipe leaves the plan readable.
+CREATE TABLE IF NOT EXISTS meal_plan (
+    id          INTEGER PRIMARY KEY,
+    date        TEXT NOT NULL,                   -- YYYY-MM-DD
+    slot        TEXT NOT NULL,                   -- see meals.SLOTS
+    recipe_id   INTEGER REFERENCES recipes(id) ON DELETE SET NULL,
+    title       TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+);
+
+-- "I made this": one row each time a recipe is cooked.
+CREATE TABLE IF NOT EXISTS cooks (
+    id          INTEGER PRIMARY KEY,
+    recipe_id   INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    made_on     TEXT NOT NULL,                   -- YYYY-MM-DD
+    rating      REAL,                            -- half stars, NULL = not rated
+    notes       TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_plan_date ON meal_plan(date);
+CREATE INDEX IF NOT EXISTS idx_cooks_recipe ON cooks(recipe_id, made_on);
 CREATE INDEX IF NOT EXISTS idx_refills_ing ON refills(ingredient_id);
 CREATE INDEX IF NOT EXISTS idx_stock_ingredient ON stock(ingredient_id);
 CREATE INDEX IF NOT EXISTS idx_stock_location ON stock(location_id);
@@ -203,8 +227,9 @@ def init() -> None:
     with tx() as c:
         c.executescript(SCHEMA)
         # Columns added after the first release (also upgrades a restored backup).
-        if "label_name" not in {r["name"] for r in c.execute("PRAGMA table_info(ingredients)")}:
-            c.execute("ALTER TABLE ingredients ADD COLUMN label_name TEXT NOT NULL DEFAULT ''")
+        for table, col in (("ingredients", "label_name"), ("recipes", "import_uid")):
+            if col not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
         if not c.execute("SELECT 1 FROM recipe_collections LIMIT 1").fetchone():
             c.executemany(
                 "INSERT INTO recipe_collections (name, position) VALUES (?, ?)",

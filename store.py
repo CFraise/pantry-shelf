@@ -93,6 +93,9 @@ def snapshot() -> dict:
             "SELECT id, title, image, rating, total_time, servings, ingredients, links, created_at "
             "FROM recipes ORDER BY title COLLATE NOCASE"))
         rlinks = db.rows(c.execute("SELECT * FROM recipe_collection_links"))
+        made = {r[0]: (r[1], r[2]) for r in c.execute(
+            "SELECT recipe_id, COUNT(*), MAX(made_on) FROM cooks GROUP BY recipe_id")}
+        plan = meals.summary(c)
 
     by_ing = defaultdict(list)
     for s in stock:
@@ -112,10 +115,11 @@ def snapshot() -> dict:
     for r in recipes:
         r["collections"] = rcols.get(r["id"], [])
         r["line_ids"] = _recipe_line_ids(r, ings)
+        r["made"], r["last_made"] = made.get(r["id"], (0, None))
         del r["ingredients"], r["links"]
     return {
         "locations": locations, "ingredients": ings, "lists": lists, "putaway": putaway,
-        "recipe_collections": collections, "recipes": recipes,
+        "recipe_collections": collections, "recipes": recipes, "plan": plan,
         "koillection": koi_mirror.status(),
     }
 
@@ -620,17 +624,32 @@ def delete_putaway(pid: int) -> None:
 
 # ── recipes ───────────────────────────────────────────────────────────────────
 
+# Every recipe is matched for every snapshot, so remember the answers until the
+# ingredient names change.
+_matches: tuple[tuple, dict] = ((), {})      # (ingredient names, {line: ingredient id})
+
+
+def _match_cache(names: tuple) -> dict:
+    global _matches
+    if _matches[0] != names:
+        _matches = (names, {})
+    return _matches[1]
+
+
 def _recipe_line_ids(r: dict, ings: list[dict]) -> list[int | None]:
     """Ingredient id per recipe line: manual link if set (0 = "don't track"),
     otherwise the automatic name match."""
     lines = db.jload(r["ingredients"], []) if isinstance(r["ingredients"], str) else r["ingredients"]
     links = db.jload(r["links"], {}) if isinstance(r["links"], str) else r["links"]
     out = []
+    cache = _match_cache(tuple((i["id"], i["name"]) for i in ings))
     for i, line in enumerate(lines):
         if str(i) in links:
             out.append(links[str(i)] or None)
         else:
-            out.append(sources.match_line(line, ings))
+            if line not in cache:
+                cache[line] = sources.match_line(line, ings)
+            out.append(cache[line])
     return out
 
 
@@ -665,7 +684,7 @@ def _set_collections(c, rid: int, ids) -> None:
     c.executemany("INSERT OR IGNORE INTO recipe_collection_links VALUES (?, ?)", [(rid, int(i)) for i in ids])
 
 
-def create_recipe(body: dict) -> dict:
+def create_recipe(body: dict, created_at: str | None = None, import_uid: str = "") -> dict:
     if body.get("image_url") and not body.get("image"):
         try:
             body["image"] = sources.fetch_image(body["image_url"])
@@ -673,7 +692,9 @@ def create_recipe(body: dict) -> dict:
             print(f"[recipe] image fetch failed: {e}")
     vals = {k: f(body[k]) for k, f in RECIPE_FIELDS.items() if k in body}
     vals.setdefault("title", "Untitled recipe")
-    vals["created_at"] = vals["updated_at"] = db.now()
+    vals["updated_at"] = db.now()
+    vals["created_at"] = created_at or vals["updated_at"]
+    vals["import_uid"] = import_uid
     with db.tx() as c:
         rid = c.execute(f"INSERT INTO recipes ({', '.join(vals)}) VALUES ({', '.join('?' * len(vals))})",
                         tuple(vals.values())).lastrowid
@@ -724,3 +745,6 @@ def rename_collection(cid: int, name: str) -> None:
 def delete_collection(cid: int) -> None:
     with db.tx() as c:
         c.execute("DELETE FROM recipe_collections WHERE id = ?", (cid,))
+
+
+import meals  # noqa: E402 - needs BadRequest / NotFound above

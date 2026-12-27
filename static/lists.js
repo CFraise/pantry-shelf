@@ -195,11 +195,51 @@ ACT.merge = async el => {
 };
 
 // ── grocery lists ───────────────────────────────────────────────────────────
+// A store's logo is found from the list's store, or failing that its name ("Costco run").
+const STORES = [["Costco", "costco.svg", /costco/i], ["Superstore", "superstore.png", /super\s?store|\brcss\b/i],
+  ["Home Depot", "home-depot.svg", /home depot/i], ["IKEA", "ikea.svg", /\bikea\b/i], ["Canadian Tire", "canadian-tire.png", /canadian tire/i]];
+const GROCERY_LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20,30 L15,9 q7,-5 9,2 L28,30 Z" fill="#e0a458"/><path d="M17,14 l6,-2 M18,20 l6,-2" stroke="#b97a35" stroke-width="2"/>
+  <path d="M39,30 q-4,-18 3,-23 q4,6 2,12 q5,-6 10,-5 q0,11 -9,16 Z" fill="#4aa345"/><circle cx="33" cy="24" r="8" fill="#e04a35"/><path d="M33,17 q1,-4 4,-5" stroke="#2f7a35" stroke-width="2" fill="none"/>
+  <path d="M11,28 h42 l-3,30 q-.5,3 -3.500,3 h-29 q-3,0 -3.500,-3 Z" fill="#d9a566"/><path d="M11,28 h42 l-.6,6 h-40.800 Z" fill="#bf8748"/>
+  <path d="M32,54 q-9,-6 -9,-11 q0,-4 4,-4 q3,0 5,3 q2,-3 5,-3 q4,0 4,4 q0,5 -9,11 Z" fill="#fff" opacity=".85"/></svg>`;
+function storeLogo(l) {
+  const s = (l.store && STORES.find(([, , re]) => re.test(l.store))) || (!l.store && STORES.find(([, , re]) => re.test(l.name)));
+  return s ? `<span class="store-logo"><img src="/static/stores/${s[1]}" alt="${s[0]}"></span>` : `<span class="store-logo generic">${GROCERY_LOGO}</span>`;
+}
+// The Store box, with a logo to tap for each store we know.
+const storeField = value => `<div class="store-field"><span class="clabel">Store</span><div class="store-picks">${STORES.map(([n, f, re]) =>
+  `<button type="button" class="store-pick ${re.test(value || "") ? "on" : ""}" data-store="${n}" title="${n}"><img src="/static/stores/${f}" alt="${n}"></button>`).join("")}</div>
+  <input name="store" value="${esc(value || "")}" placeholder="Tap a logo, or type another store" aria-label="Store"></div>`;
+document.addEventListener("click", e => {
+  const b = e.target.closest(".store-pick");
+  if (!b) return;
+  const inp = b.closest(".store-field").querySelector("input");
+  inp.value = b.classList.contains("on") ? "" : b.dataset.store;
+  inp.dispatchEvent(new Event("input", { bubbles: true }));
+});
+document.addEventListener("input", e => {
+  if (e.target.name === "store") e.target.closest(".store-field").querySelectorAll(".store-pick").forEach(b =>
+    b.classList.toggle("on", STORES.find(([n]) => n === b.dataset.store)[2].test(e.target.value)));
+});
+
+const PREVIEW = 6;
+function listPreview(l) {
+  // What's left to buy; a finished list shows what was on it.
+  const items = l.done_at ? l.items : l.items.filter(i => !i.checked);
+  if (!items.length) return `<div class="lp-none">${l.items.length ? "Everything's in the cart 🎉" : "Nothing on it yet"}</div>`;
+  const n = items.length > PREVIEW ? PREVIEW - 1 : items.length;       // the last row says how many more
+  return `<div class="lp">${items.slice(0, n).map(i => {
+    const ing = IX.ing.get(i.ingredient_id);
+    return `<div class="${i.checked && l.done_at ? "got" : ""}"><span class="lp-pic">${ing?.image ? `<img src="${imgSrc(ing.image)}" alt="" loading="lazy">` : "•"}</span><span class="lp-t">${esc(i.text)}</span>${i.qty ? `<span class="muted">${esc(i.qty)}</span>` : ""}</div>`;
+  }).join("")}${items.length > n ? `<div class="muted"><span class="lp-pic"></span>+ ${items.length - n} more</div>` : ""}</div>`;
+}
+
 function listCard(l) {
   const total = l.items.length, done = l.items.filter(i => i.checked).length;
   return `<button class="list-card ${l.pinned ? "pinned" : ""}" data-go="#/grocery/${l.id}">
-    <b>${l.pinned ? "📌 " : ""}${esc(l.name)}</b>
-    <small>${esc(l.store ? l.store + " · " : "")}${l.done_at ? `finished ${fmtDate(l.done_at)}` : `started ${fmtDate(l.created_at)}`}</small>
+    <div class="lc-head">${storeLogo(l)}<div><b>${l.pinned ? "📌 " : ""}${esc(l.name)}</b>
+      <small>${esc(l.store ? l.store + " · " : "")}${l.done_at ? `finished ${fmtDate(l.done_at)}` : `started ${fmtDate(l.created_at)}`}</small></div></div>
+    ${listPreview(l)}
     <div class="progress"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
     <small>${done}/${total} checked</small></button>`;
 }
@@ -238,10 +278,10 @@ route(/^\/grocery\/(\d+)$/, (p, id) => {
   const lowNotOn = lowStock().filter(x => !onAnyList(x.ing.id));
   const lowCount = new Set(lowNotOn.map(x => x.ing.id)).size;
   return `<div class="toolbar">${backBtn(fin ? "#/grocery/finished" : "#/grocery", "‹ Lists")}<span class="spacer"></span>
-    <button class="btn small" data-act="list-edit" data-id="${l.id}">✏️ Rename</button>
+    <button class="btn small" data-act="list-edit" data-id="${l.id}">✏️ Edit</button>
     ${!fin ? `<button class="btn small ${l.pinned ? "on" : ""}" data-act="list-pin" data-id="${l.id}">📌 ${l.pinned ? "Pinned" : "Pin"}</button>` : ""}
     <button class="btn small red" data-act="list-del" data-id="${l.id}">🗑️</button></div>
-  <header class="page"><h1>${l.pinned ? "📌 " : ""}${esc(l.name)}</h1>
+  <header class="page list-head">${storeLogo(l)}<h1>${l.pinned ? "📌 " : ""}${esc(l.name)}</h1>
     <p>${esc(l.store ? l.store + " · " : "")}Started ${fmtDate(l.created_at)}${fin ? ` · Finished ${fmtDate(l.done_at)}` : ""}</p></header>
   ${!fin ? `<form class="add-item" id="add-item">
       <input id="ai-text" list="ing-names" placeholder="Add an item…" autocomplete="off">
@@ -301,7 +341,7 @@ ACT["list-reset"] = el => act(() => api("POST", `/api/lists/${el.dataset.id}/res
 ACT["list-reopen"] = el => act(() => api("PATCH", `/api/lists/${el.dataset.id}`, { done: false }));
 ACT["list-edit"] = async el => {
   const l = IX.list.get(+el.dataset.id);
-  const v = await promptBox("Rename list", [{ name: "name", label: "Name", value: l.name }, { name: "store", label: "Store", value: l.store }]);
+  const v = await promptBox("Edit list", [{ name: "name", label: "Name", value: l.name }, { name: "store", type: "store", value: l.store }]);
   if (v) act(() => api("PATCH", `/api/lists/${l.id}`, v));
 };
 ACT["list-del"] = async el => {

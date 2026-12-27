@@ -136,4 +136,42 @@ const SCENES = {
     <g transform="rotate(-76 216 80)"><rect x="182" y="73" width="68" height="15" rx="5" fill="#d9a566"/><rect x="184" y="75" width="64" height="3" rx="1.500" fill="#fff" opacity=".3"/><rect x="170" y="77" width="13" height="7" rx="3.500" fill="#a8703a"/><rect x="249" y="77" width="13" height="7" rx="3.500" fill="#a8703a"/></g>`,
 };
 
-const sceneSvg = k => `<svg class="scene" viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[k]()}</svg>`;
+// Twice as wide, since it spans the row on phones; the middle 240 has the subject.
+SCENES.plan = () => {
+  const food = [
+    (x, y) => `<circle cx="${x}" cy="${y}" r="6.500" fill="#fff"/><circle cx="${x}" cy="${y}" r="3" fill="#f9b81f"/>`,
+    (x, y) => `<path d="M${x - 7},${y - 1} h14 q-1,7 -7,7 q-6,0 -7,-7 Z" fill="#4a90d9"/><g fill="#62b050"><circle cx="${x - 3}" cy="${y - 2}" r="3"/><circle cx="${x + 3}" cy="${y - 2}" r="3"/></g><circle cx="${x}" cy="${y - 3.500}" r="2.500" fill="#e04a35"/>`,
+    (x, y) => `<path d="M${x - 7},${y - 4} Q${x},${y - 8} ${x + 7},${y - 4} L${x},${y + 7} Z" fill="#f2b632"/><path d="M${x - 7},${y - 4} Q${x},${y - 8} ${x + 7},${y - 4}" stroke="#b9702f" stroke-width="2.500" fill="none"/><circle cx="${x - 2}" cy="${y - 1}" r="1.700" fill="#c43c35"/><circle cx="${x + 2}" cy="${y + 1}" r="1.500" fill="#c43c35"/>`,
+    (x, y) => `<rect x="${x - 6.500}" y="${y - 3}" width="11" height="8" rx="2" fill="#d8443c"/><path d="M${x + 4.500},${y - 1} q4,0 0,5" stroke="#d8443c" stroke-width="1.800" fill="none"/><path d="M${x - 2},${y - 5} q-1.500,-2 0,-4" stroke="#b9a9d8" stroke-width="1.300" fill="none"/>`,
+    (x, y) => `<path d="M${x - 5},${y - 1} L${x},${y + 8} L${x + 5},${y - 1} Z" fill="#d9a566"/><circle cx="${x}" cy="${y - 3}" r="5" fill="#f29bb7"/>`,
+  ];
+  const cols = "MTWTFSS".split(""), X = i => 164 + i * 25.300, rows = [57, 80, 103];
+  const plan = [[0, 0, 0], [1, 0, 3], [3, 0, 0], [5, 0, 0], [6, 0, 3], [0, 1, 1], [2, 1, 1], [4, 1, 2], [6, 1, 1], [1, 2, 2], [2, 2, 1], [3, 2, 2], [5, 2, 4]];
+  return `
+    <defs><linearGradient id="scPlum" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8f7bd6"/><stop offset="1" stop-color="#5a469f"/></linearGradient></defs>
+    <rect width="480" height="180" fill="url(#scPlum)"/>
+    <path d="${Array.from({ length: 24 }, (_, i) => `M${i * 20 + 10},0 V132`).join(" ")}" stroke="#fff" stroke-width="7" opacity=".05"/>
+    <!-- clock and hanging plant -->
+    <circle cx="58" cy="48" r="26" fill="#3f3075"/><circle cx="58" cy="48" r="22" fill="#fffbee"/><path d="M58,48 V34 M58,48 L68,53" stroke="#3b4048" stroke-width="3" stroke-linecap="round"/>
+    <path d="M58,29 v3 M58,64 v3 M39,48 h3 M74,48 h3" stroke="#98a2ad" stroke-width="2"/><circle cx="58" cy="48" r="2.500" fill="#e04a35"/>
+    <path d="M418,0 L406,34 M418,0 L430,34" stroke="#d9c08f" stroke-width="1.500"/><path d="M402,34 h32 l-4,18 h-24 Z" fill="#dd7d4b"/>
+    <g fill="#4aa345"><ellipse cx="410" cy="30" rx="5" ry="11" transform="rotate(-40 410 30)"/><ellipse cx="426" cy="30" rx="5" ry="11" transform="rotate(40 426 30)"/><ellipse cx="418" cy="26" rx="5" ry="12"/></g>
+    <path d="M404,40 q-10,12 -5,28 M432,40 q9,10 6,24" stroke="#2f7a35" stroke-width="2" fill="none"/><g fill="#62b050"><circle cx="397" cy="58" r="4"/><circle cx="400" cy="69" r="4"/><circle cx="438" cy="55" r="4"/><circle cx="438" cy="65" r="4"/></g>
+    <!-- counter -->
+    <rect y="132" width="480" height="48" fill="#3a2b6b"/><rect y="132" width="480" height="5" fill="#b7a5e8"/>
+    <!-- calendar -->
+    <rect x="147" y="16" width="190" height="112" rx="5" fill="#000" opacity=".22"/><rect x="144" y="12" width="190" height="112" rx="5" fill="#fffbee"/>
+    <path d="M144,34 V17 q0,-5 5,-5 h180 q5,0 5,5 V34 Z" fill="#e04a35"/>
+    ${[170, 205, 240, 275, 310].map(x => `<rect x="${x - 2}" y="6" width="4" height="13" rx="2" fill="#d5dade"/>`).join("")}
+    ${cols.map((c, i) => `<text x="${X(i) - 2}" y="31" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="sans-serif">${c}</text>`).join("")}
+    <rect x="${X(3) - 14}" y="36" width="24.500" height="86" rx="3" fill="#f5c518" opacity=".28"/>
+    <path d="${[1, 2, 3, 4, 5, 6].map(i => `M${X(i) - 14.500},38 V121`).join(" ")} M148,68.500 H330 M148,91.500 H330" stroke="#dcd3bd" stroke-width="1"/>
+    ${plan.map(([c, r, k]) => food[k](X(c) - 2, rows[r] - 3)).join("")}
+    <!-- fruit bowl and mug -->
+    <g><circle cx="94" cy="104" r="10" fill="#f19a2a"/><circle cx="112" cy="100" r="11" fill="#e04a35"/><circle cx="82" cy="108" r="8" fill="#7fae3c"/><path d="M112,90 q1,-5 5,-6" stroke="#5b3a1c" stroke-width="2" fill="none"/>
+      <path d="M66,110 h64 q-3,24 -22,24 h-20 q-19,0 -22,-24 Z" fill="#4cc3bb"/><path d="M66,110 h64 l-1,5 h-62 Z" fill="#fff" opacity=".3"/></g>
+    <g fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".5"><path d="M366,98 q-4,-5 0,-10 t0,-10"/><path d="M377,98 q-4,-5 0,-10 t0,-10"/></g>
+    <rect x="354" y="104" width="34" height="30" rx="5" fill="#f5c518"/><path d="M388,110 q13,0 11,9 q-1,8 -12,7" stroke="#f5c518" stroke-width="5" fill="none"/><rect x="358" y="107" width="4" height="24" rx="2" fill="#fff" opacity=".4"/>`;
+};
+
+const sceneSvg = k => `<svg class="scene" viewBox="0 0 ${k === "plan" ? 480 : 240} 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[k]()}</svg>`;

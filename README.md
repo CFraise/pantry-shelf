@@ -16,7 +16,7 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
 - A scrolling banner of ingredient pictures (tap one to open it).
 - **Search** for any ingredient or recipe. Each result shows where it lives
   and how full each spot is. If nothing matches, you can add it from there.
-- Big buttons: **Kitchen**, **Pantry**, **Grocery List**, **Recipes**, with
+- Big buttons: **Kitchen**, **Pantry**, **Grocery List**, **Recipes**, **Meal Plan**, with
   warning counts for anything running low.
 - Quick buttons: **+ Add ingredient**, **Running low**, **Put away**, **Duplicates**.
 
@@ -74,6 +74,11 @@ or less**, with a filter for Everywhere / Kitchen / Pantry. Each item has an
 add-to-list button and a Full button, and each section has **Add all to a list**.
 
 ### Grocery lists
+- Each list is a card with its store's logo and what's left to buy. Pick the
+  store when making or editing a list; Costco, Superstore, Canadian Tire, Home
+  Depot and IKEA have logos (also found from a name like "Costco run"), and
+  anything else gets a grocery bag. To add one, put an image in
+  `static/stores/` and a line in `STORES` in `lists.js`.
 - A checklist per list. Add things by hand (autocompletes your ingredients),
   from an ingredient card, from Running Low, or from a recipe. Items show
   where they came from (pantry / kitchen / recipe) and where they live.
@@ -96,29 +101,66 @@ sets that spot back to full. Items without a home get a drop-down to choose one.
   thing ("Flour" / "flours"). **Keep this one** merges the others into it,
   moving their stock, purchase history, grocery entries and recipe links.
 
+### Logging in
+Anyone on the network can look around. The first change on a device asks for a
+**Koillection username and password** (the same login as movie-shelf), then
+carries on with what you were doing. A device stays logged in for a year; log
+out from the home screen footer. Passwords are checked against Koillection and
+never stored. After 8 wrong passwords in 5 minutes, logging in pauses.
+To log every device out, delete `data/secret_key` and restart the container.
+
 ### Recipes
+- **From Paprika**: in Paprika, export in the *Paprika Recipe Format*
+  (`.paprikarecipes`), then **+ Add recipe → Import from Paprika**. Photos,
+  ratings, notes, dates and categories (as collections) come along. It runs in
+  the background, and importing the same file again skips what's already here.
 - **Add**: import from a URL (uses [recipe-scrapers](https://github.com/hhursev/recipe-scrapers),
   which covers hundreds of sites plus any page with schema.org recipe data),
   **browse** TheMealDB's free recipe collection, **paste** a recipe's text, or
-  type one in. Imports open in an editor so you can tidy the ingredients and
+  type one in. Pasted text fills in the servings and times when it finds them. The
+  source can be a link, or words like "Grandma" or a cookbook. Imports open in an editor so you can tidy the ingredients and
   directions before saving.
 - Some big sites (Allrecipes, Serious Eats, Budget Bytes…) block automated
   imports. For those, copy the recipe in your browser and use **Paste recipe text**.
 - A **recipe book** with 1–5 star ratings, collections (Breakfast, Lunch,
   Dinner, Dessert, Salad, Appetizer, Snack, Drinks; add or rename your own
-  with ⚙️), filtering, and sorting by name, rating, date added or *fewest missing*.
+  with ⚙️), filtering, and sorting by name, rating, date added, times made, last made or
+  *missing ingredients*, each reversible with ⇅.
 - In a recipe, each ingredient line is coloured by what you have:
   **green** in stock, **amber** low, **red** out, grey not tracked. Lines are
   matched to your ingredients automatically ("2 cups brown sugar" → Brown
   Sugar, "100g flour" → Plain Flour); tap 🔗 to fix a match or mark a line
   untracked. **Select missing** → **Add to list** sends what you're short of
   to a grocery list. Tap a direction step to cross it off while cooking.
+- **Scale** a recipe (½× to 3×, or any number). Amounts inside the directions
+  aren't scaled.
+- **Units**: **US cups** or **Metric** converts every amount, pan size and
+  temperature, with the original beside each ingredient; tap it again for the
+  recipe as written. **Manual** turns each unit into a dropdown (tbsp to tsp,
+  say), including ½, ⅓ and ¼ cup to count scoops. Picks last while
+  Manual is on; turning it off puts every unit back. Weights and cups convert
+  into each other only for things with a known density (`CUP_GRAMS` in
+  `units.js`), and roughly for fresh produce (`ROUGH`,
+  shown as "about", in pounds from 1 lb up); other weights become ounces and pounds, and other cups
+  millilitres. If the recipe gives both units, its own figure is used.
+- **Cooking mode**: large text, ingredients and steps to tick off, and the
+  screen stays on (browsers only allow that over https). Your place is kept on
+  the device for 12 hours.
+- **I made this** logs a date, a rating (half stars) and how it went. See it on
+  the recipe, or everything under **History**.
+
+### Meal Plan
+Monday to Sunday for any week: breakfast, lunch and dinner, with small spots
+between them and after dinner for snacks or dessert. Tap a spot and type to
+search your recipes, or use what you typed as a placeholder. Tap a planned meal
+to open it, cook it, log it, move it or swap it. ⚠ shows how many of its
+ingredients are low or out, and **Shop for this week** adds those to a list.
 
 ## Where things are stored
 
 | What | Where |
 |---|---|
-| Everything (locations, ingredients, stock, lists, put-away, purchases, recipes) | `data/pantry.db` (SQLite) |
+| Everything (locations, ingredients, stock, lists, put-away, purchases, recipes, meal plan, cooking log) | `data/pantry.db` (SQLite) |
 | Ingredient, location and recipe pictures (≤600px) | `data/images/` |
 | Weekly backups (newest 3) | `data/backups/` |
 | Koillection mirror of each ingredient | the **Pantry** collection in Koillection |
@@ -139,8 +181,8 @@ when the last one was made.
   still exists in any backup that uses it.
 - A backup is due 7 days after the previous one. The app checks hourly,
   and the first one is made a minute after the app first starts.
-- Make one right now (before a big clean-up, say):
-  `curl -X POST http://localhost:5010/api/backups`
+- Make one right now (before a big clean-up, say) with **Back up now** in the
+  home screen footer, once logged in.
 - Change the schedule in `docker-compose.yml` with `BACKUP_INTERVAL_DAYS`
   and `BACKUP_KEEP`.
 
@@ -182,8 +224,8 @@ The `pre-restore-` folders aren't cleaned up automatically. Delete them
 once you're happy with the restore.
 
 Restoring the database doesn't change the Koillection mirror. To bring
-Koillection back in line, run
-`curl -X POST http://localhost:5010/api/koillection/resync`.
+Koillection back in line, use **Re-send to Koillection** in the home screen
+footer.
 
 ### Koillection mirror
 Koillection isn't a great fit as the database here: levels change daily,
@@ -199,7 +241,7 @@ picture and these text fields:
 It's one-way: edits made in Koillection are overwritten the next time that
 ingredient changes here. Deleting or merging an ingredient deletes its
 Koillection item. The home screen footer shows the mirror's status. To push
-everything again, run `curl -X POST http://localhost:5010/api/koillection/resync`.
+everything again, use **Re-send to Koillection** beside it (when logged in).
 Turn it off with `KOI_MIRROR=0`. Credentials come from `KOILLECTION_*`
 environment variables or koicli's `~/.config/koicli/config.toml` (shared
 with movie-shelf).
@@ -209,6 +251,9 @@ with movie-shelf).
 ```
 app.py            Flask routes (thin)
 store.py          Business logic: snapshot, locations, ingredients/stock, lists, put-away, recipes, duplicates
+auth.py           Koillection-account login; every change needs it
+meals.py          Meal plan and cooking log
+paprika.py        Paprika export importer (background job)
 db.py             SQLite schema + connection helpers
 sources.py        TheMealDB / Open Food Facts lookups, image download+resize, recipe import/paste, line matching
 koi_mirror.py     Background one-way push to Koillection
@@ -223,12 +268,16 @@ static/
   ingredient.js   Ingredient card, add wizard, image picker, add-to-grocery
   lists.js        Running low, put away, duplicates, grocery lists
   recipes.js      Recipe book, import/browse/paste, editor
+  units.js        Scaling and US ↔ metric conversion
+  cook.js         Cooking mode, "I made this" log
+  plan.js         Weekly meal plan
+  jars.js, scenes.js  Container and home button drawings
 ```
 
 The browser loads everything once from `/api/snapshot` (a home pantry is
 small) and reloads it after each change, and every minute so a list ticked
-on one phone shows up on another. There's no login: like most of the Pi's
-apps, it's meant for the home network.
+on one phone shows up on another. Viewing needs no login, so it's still meant
+for the home network.
 
 ## Installation
 

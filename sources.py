@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import concurrent.futures
+import functools
 import io
 import json
 import os
@@ -392,8 +393,20 @@ def _singular(w: str) -> str:
     return w
 
 
-def _words(s: str) -> list[str]:
-    return [_singular(w) for w in _norm(s).split() if not re.fullmatch(_UNITS, w)]
+@functools.lru_cache(maxsize=20000)
+def _words(s: str) -> tuple[str, ...]:
+    return tuple(_singular(w) for w in _norm(s).split() if not re.fullmatch(_UNITS, w))
+
+
+# How it's prepared, when a line says so before the comma ("melted butter").
+_PREP = {"grated", "shredded", "crushed", "melted", "softened", "peeled", "sifted", "beaten", "toasted", "packed",
+         "boneless", "skinless", "heaping", "heaped", "level", "thinly", "finely", "roughly", "coarsely", "cold",
+         "warm", "hot", "room", "temperature", "good", "quality", "about", "each", "plus", "more"}
+_COLOURS = {"white", "black", "red", "green", "yellow", "brown", "light", "dark"}
+
+
+def _core(words) -> frozenset:
+    return frozenset(words) - _GENERIC - _PREP
 
 
 def match_line(line: str, ingredients: list[dict]) -> int | None:
@@ -411,6 +424,19 @@ def match_line(line: str, ingredients: list[dict]) -> int | None:
                 best, best_len = ing["id"], len(name_words)
     if best is not None:
         return best
+    # The same thing once words like "plain" and "sifted" are ignored ("1 cup plain
+    # flour, sifted" is All Purpose Flour), unless the colours disagree.
+    main = set(_words(line.split(",")[0]))
+    core = _core(main)
+    if core:
+        same = []
+        for i in ingredients:
+            nw = set(_words(i["name"]))
+            lc, nc = main & _COLOURS, nw & _COLOURS
+            if _core(nw) == core and not (lc and nc and lc != nc):
+                same.append((len(nw ^ main), i["id"]))
+        if same:
+            return min(same)[1]
     # Fallback: a terse line ("Flour") inside a more specific name ("Plain Flour").
     # Shortest such name wins, and only for short lines, to avoid wild guesses.
     if len(line_words) <= 2:
@@ -428,33 +454,91 @@ def normalized_name(name: str) -> str:
     return " ".join(sorted(_words(name)))
 
 
+_NUMWORD = r"(?:\d[\d\s½¼¾⅓⅔.,/–-]*|[½¼¾]|one|two|three|four|five|six|seven|eight|nine|ten|twelve|a dozen)"
+_SERVES = re.compile(
+    r"^(?:(?:original )?recipe )?(?:serves|servings?|yields?|makes|feeds|for)\b(?! size)\s*[:=-]?\s*"
+    rf"((?:about |approx\.? |around |up to )?{_NUMWORD}(?:\s*(?:to|or)\s*{_NUMWORD})?\b.{{0,30}})$", re.I)
+_N_SERVINGS = re.compile(rf"^({_NUMWORD}(?:\s*(?:to|or)\s*{_NUMWORD})?)\s*(?:servings?|serves|portions?|people)\.?$", re.I)
+_TIME_VALUE = r"((?:about |approx\.? )?\d[\d\s½¼¾.,:–-]*(?:to \d+ )?\s*(?:h|hrs?|hours?|m|mins?|minutes?|days?)\b[\w\s½¼¾,&+-]{0,25})"
+_TIMES = [(k, re.compile(rf"^(?:{p})\s*[:=-]?\s*{_TIME_VALUE}\.?$", re.I)) for k, p in (
+    ("prep_time", r"prep(?:aration)?(?: time)?"), ("cook_time", r"(?:cook(?:ing)?|bak(?:e|ing))(?: time)?"),
+    ("total_time", r"total(?: time)?|ready in|time"))]
+_LABEL = r"(?:serves|servings?|yields?|makes|feeds|prep(?:aration)?(?: time)?|cook(?:ing)?(?: time)?|total(?: time)?|ready in)"
+
+
+def _recipe_facts(line: str, in_steps: bool = False) -> dict:
+    """{"servings": "4", "prep_time": "10 min"…} if the whole line is that kind of
+    thing ("Serves 4", "Prep: 10 min | Cook: 1 hr | Makes 12 cookies"), else {}."""
+    if len(line) > 140:
+        return {}
+    out = {}
+    for part in re.split(rf"\s*[|•·;]\s*|\t+|,\s+(?={_LABEL}\b)|\s+(?={_LABEL}\s*:)", line, flags=re.I):
+        part = part.strip(" ()*.,")
+        if not part:
+            continue
+        m = _SERVES.match(part) or _N_SERVINGS.match(part)
+        # "For 2 cups of rice…" is an instruction; "For 4 people" isn't.
+        if m and not (part.lower().startswith("for ") and not re.search(r"(people|persons?|servings?|portions?)$", part, re.I)):
+            out["servings"] = re.sub(r"\s*(?:people|persons?|servings?|portions?)$", "", m[1].strip(), flags=re.I).strip(" .,")
+            continue
+        for key, rx in _TIMES:
+            m = None if in_steps else rx.match(part)      # "Cook 10 minutes" there is a step
+            if m:
+                out[key] = m[1].strip()
+                break
+        else:
+            return {}
+    return out
+
+
 def parse_pasted_recipe(text: str, title: str = "") -> dict:
     """Split copied recipe text into ingredients and directions. Looks for
     "Ingredients" / "Directions|Instructions|Method|Steps" headings; without
-    them, short lines starting with a quantity count as ingredients."""
+    them, short lines starting with a quantity count as ingredients. Servings and
+    times fill in their own boxes."""
     lines = [l.strip(" \t•·-*▢☐") for l in text.replace("\r", "").split("\n")]
     lines = [l for l in lines if l]
     if not lines:
         raise ValueError("Paste some recipe text first")
     ing_h = re.compile(r"^ingredients?:?$", re.I)
     dir_h = re.compile(r"^(directions?|instructions?|method|steps|preparation):?$", re.I)
-    if not title and not ing_h.match(lines[0]) and len(lines[0]) < 90:
+    if not title and not ing_h.match(lines[0]) and len(lines[0]) < 90 and not _recipe_facts(lines[0]):
         title = lines.pop(0)
-    ings, steps, mode = [], [], None
+    facts = {"servings": "", "prep_time": "", "cook_time": "", "total_time": ""}
+    m = re.search(r"\s*\(([^()]+)\)\s*$", title)          # "Chili (serves 6)"
+    if m and (found := _recipe_facts(m[1])):
+        facts.update(found)
+        title = title[:m.start()]
+    ings, steps, intro, mode = [], [], [], None
+    headed = any(re.match(r"^ingredients?\b", l, re.I) and len(l) < 40 for l in lines)
     qty = re.compile(r"^([\d½¼¾⅓⅔⅛/.\s-]+|a |an |one |two |three |pinch|dash|salt|pepper)", re.I)
-    for l in lines:
-        if ing_h.match(l):
+    skip = False
+    for n, l in enumerate(lines):
+        if skip:
+            skip = False; continue
+        head = re.match(r"^ingredients?\s*[:(–-]?\s*(.*?)\)?:?$", l, re.I)
+        if head and (not head[1] or _recipe_facts(head[1])):    # "Ingredients (serves 4)"
+            facts.update(_recipe_facts(head[1]))
             mode = "i"; continue
         if dir_h.match(l):
             mode = "d"; continue
+        found = _recipe_facts(l, mode == "d")
+        # Copied web pages often put the label and its value on separate lines.
+        if not found and re.fullmatch(_LABEL + r"\s*:?", l, re.I) and n + 1 < len(lines):
+            found = _recipe_facts(f"{l.rstrip(' :')}: {lines[n + 1]}", mode == "d")
+            skip = bool(found)
+        if found:
+            facts.update({k: v for k, v in found.items() if not facts[k]})
+            continue
         if mode == "i":
             ings.append(l)
         elif mode == "d":
             steps.append(re.sub(r"^(step\s*)?\d+[.):]\s*", "", l, flags=re.I))
+        elif headed:                      # a blurb above the ingredients
+            intro.append(l)
         elif qty.match(l) and len(l) < 80:
             ings.append(l)
         elif len(l) > 40:
             steps.append(re.sub(r"^(step\s*)?\d+[.):]\s*", "", l, flags=re.I))
-    return {"title": title or "Untitled recipe", "source_url": "", "image_url": "", "description": "",
-            "servings": "", "prep_time": "", "cook_time": "", "total_time": "",
-            "ingredients": ings, "directions": [s for s in steps if s]}
+    return {"title": title or "Untitled recipe", "source_url": "", "image_url": "",
+            "description": " ".join(intro), **facts, "ingredients": ings, "directions": [s for s in steps if s]}
