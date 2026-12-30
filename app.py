@@ -13,6 +13,7 @@ import db
 import koi_mirror
 import meals
 import paprika
+import photo
 import sources
 import store
 
@@ -28,6 +29,11 @@ backup.start()
 @app.errorhandler(store.NotFound)
 def _nf(e):
     return jsonify({"error": str(e)}), 404
+
+
+@app.errorhandler(photo.Unavailable)
+def _unavailable(e):
+    return jsonify({"error": str(e)}), 503
 
 
 @app.errorhandler(store.BadRequest)
@@ -306,6 +312,13 @@ def recipe_parse():
 def recipe_parse_text():
     b = body()
     return jsonify(sources.parse_pasted_recipe(b.get("text", ""), b.get("title", "")))
+
+
+@app.post("/api/recipes/parse-photo")
+def recipe_parse_photo():
+    """Read photos of a recipe into an editable draft (nothing is saved yet)."""
+    request.max_content_length = 64 * 1024 * 1024        # several pages at once
+    return jsonify(photo.read_recipe([f.read() for f in request.files.getlist("file")]))
 
 
 @app.get("/api/recipes/browse")

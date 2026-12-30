@@ -9,8 +9,10 @@
 """
 from __future__ import annotations
 
+import base64
 import concurrent.futures
 import functools
+import html
 import io
 import json
 import os
@@ -19,6 +21,7 @@ import threading
 import time
 import uuid
 from difflib import SequenceMatcher
+from urllib.parse import urljoin
 
 import requests
 
@@ -257,12 +260,31 @@ def save_image_bytes(content: bytes) -> str:
     return name
 
 
-def fetch_image(url: str) -> str:
+def _page_picture(page: str, base: str) -> str:
+    """The main picture a web page names for link previews ("" if none)."""
+    for tag in re.findall(r"<meta\b[^>]*>", page, re.I):
+        if re.search(r"""(?:property|name)\s*=\s*["']?(?:og:image|twitter:image)(?::(?:secure_)?url)?["'\s/>]""", tag, re.I):
+            m = re.search(r"""content\s*=\s*(?:"([^"]+)"|'([^']+)')""", tag, re.I)
+            if m:
+                return urljoin(base, html.unescape(m[1] or m[2]).strip())
+    return ""
+
+
+def fetch_image(url: str, _follow: bool = True) -> str:
+    """Download a picture. A link to a web page gives that page's main picture."""
+    m = re.match(r"^data:image/[\w.+-]+;base64,(.+)$", url or "", re.S)     # "copy image address" often gives these
+    if m:
+        return save_image_bytes(base64.b64decode(m[1]))
     if not re.match(r"^https?://", url or ""):
         raise ValueError("Image URL must start with http:// or https://")
     r = HTTP.get(url, timeout=25, stream=True)
     r.raise_for_status()
     data = r.raw.read(MAX_IMAGE_BYTES + 1, decode_content=True)
+    if "html" in r.headers.get("Content-Type", "").lower():
+        pic = _page_picture(data.decode("utf-8", "replace"), r.url) if _follow else ""
+        if not pic:
+            raise ValueError("that link is a web page, not a picture. Open the picture itself and copy its address")
+        return fetch_image(pic, _follow=False)
     return save_image_bytes(data)
 
 

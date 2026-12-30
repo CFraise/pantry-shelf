@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS ingredients (
     category     TEXT NOT NULL DEFAULT '',
     brand        TEXT NOT NULL DEFAULT '',
     image        TEXT,
+    color        TEXT NOT NULL DEFAULT '',         -- '#rrggbb' chosen by hand, up to 4 joined by ',' for a mix; '' = read it from the photo
+    form         TEXT NOT NULL DEFAULT '',         -- what it looks like in a jar, see store.FORMS; '' = powder
     source       TEXT NOT NULL DEFAULT 'manual',   -- manual / mealdb / off
     source_ref   TEXT NOT NULL DEFAULT '',         -- mealdb name / OFF barcode
     notes        TEXT NOT NULL DEFAULT '',
@@ -227,7 +229,7 @@ def init() -> None:
     with tx() as c:
         c.executescript(SCHEMA)
         # Columns added after the first release (also upgrades a restored backup).
-        for table, col in (("ingredients", "label_name"), ("recipes", "import_uid")):
+        for table, col in (("ingredients", "label_name"), ("ingredients", "color"), ("ingredients", "form"), ("recipes", "import_uid")):
             if col not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
                 c.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
         if not c.execute("SELECT 1 FROM recipe_collections LIMIT 1").fetchone():

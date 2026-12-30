@@ -3,3 +3,5 @@ gunicorn>=21.0
 requests>=2.31
 Pillow>=10.0
 recipe-scrapers>=15.0
+rapidocr>=3.10,<4
+onnxruntime>=1.20

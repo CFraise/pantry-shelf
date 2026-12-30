@@ -147,9 +147,9 @@ function sortStock(list, how = UI.shelfSort) {
   const key = {
     used: x => -(x.ing.refills || 0), unused: x => x.ing.refills || 0,
     full: x => -x.st.level, empty: x => x.st.level,
-    color: x => colorRank(x.ing.image),
+    color: x => colorRank(x.ing),
   }[how];
-  if (how === "color") { list.forEach(key); awaitColors(list.map(x => x.ing.image)); }
+  if (how === "color") { list.forEach(key); awaitColors(list.filter(x => !x.ing.color).map(x => x.ing.image)); }
   return list.sort((a, b) => (how === "za" ? byName(b.ing, a.ing)
     : (key ? key(a) - key(b) : 0) || byName(a.ing, b.ing)));
 }
@@ -269,6 +269,7 @@ function toast(msg, { err = false, actions = [], ms = 3500 } = {}) {
   t.className = "toast" + (err ? " err" : "");
   t.innerHTML = `<span class="msg">${esc(msg)}</span>`;
   const close = () => t.remove();
+  swipeAway(t, close);
   for (const a of actions) {
     const b = document.createElement("button");
     b.className = "btn small " + (a.cls || "");
@@ -276,8 +277,36 @@ function toast(msg, { err = false, actions = [], ms = 3500 } = {}) {
     b.onclick = () => { close(); a.run && a.run(); };
     t.appendChild(b);
   }
+  const x = document.createElement("button");
+  x.className = "toast-x"; x.textContent = "✕"; x.setAttribute("aria-label", "Dismiss");
+  x.onclick = close;
+  t.appendChild(x);
   $("#toasts").appendChild(t);
   setTimeout(close, actions.length ? Math.max(ms, 9000) : ms);
+}
+
+// Drag sideways or down to dismiss; let go early and it springs back.
+function swipeAway(t, close) {
+  let from = null, dx = 0, dy = 0, moved = false;
+  t.addEventListener("pointerdown", e => { if (e.isPrimary && !e.button) { from = [e.clientX, e.clientY]; dx = dy = 0; moved = false; } });
+  t.addEventListener("pointermove", e => {
+    if (!from) return;
+    dx = e.clientX - from[0]; dy = Math.max(0, e.clientY - from[1]);
+    if (!moved && Math.hypot(dx, dy) < 8) return;
+    if (!moved) { moved = true; t.setPointerCapture(e.pointerId); t.style.transition = "none"; }
+    if (Math.abs(dx) > dy) dy = 0; else dx = 0;
+    t.style.transform = `translate(${dx}px, ${dy}px)`;
+    t.style.opacity = Math.max(.2, 1 - (Math.abs(dx) + dy * 2) / 260);
+  });
+  const end = e => {
+    if (!from) return;
+    from = null;
+    if (moved && e.type === "pointerup" && (Math.abs(dx) > 70 || dy > 35)) return close();
+    t.style.transition = "transform .15s, opacity .15s"; t.style.transform = t.style.opacity = "";
+  };
+  t.addEventListener("pointerup", end);
+  t.addEventListener("pointercancel", end);
+  t.addEventListener("click", e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
 }
 
 // ── modals ──────────────────────────────────────────────────────────────────

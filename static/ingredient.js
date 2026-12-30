@@ -31,7 +31,7 @@ function showIngredient(id) {
   function stockRow(st) {
     const isP = st.space === "pantry";
     const ing = IX.ing.get(id);
-    const jar = jarSvg(st.container, { level: st.level, sid: st.id, img: ing.image,
+    const jar = jarSvg(st.container, { level: st.level, sid: st.id, img: ing.image, color: ing.color, form: ing.form,
       title: `${st.container}, ${st.level * 10}% full. Tap to set the level.` });
     const label = jar ? st.container_qty : [st.container, st.container_qty].filter(Boolean).join(" · ");
     return `<div class="stock-row ${lvlClass(st.level)}">
@@ -132,7 +132,17 @@ function showIngredient(id) {
         act(() => api("DELETE", `/api/stock/${d.delstock}`));
       return;
     }
-    if (d.addstock) return act(() => api("POST", `/api/ingredients/${id}/stock`, { space: d.addstock, level: LMAX }));
+    if (d.addstock) {
+      if (m.adding) return;                               // a second tap while the first is saving
+      m.adding = true; t.disabled = true; t.textContent = "Adding…";
+      const had = new Set(IX.ing.get(id).stock.map(s => s.id));
+      try {
+        const now = await act(() => api("POST", `/api/ingredients/${id}/stock`, { space: d.addstock, level: LMAX }));
+        const added = now.stock.find(s => !had.has(s.id));
+        toast(`Added a spot in the ${d.addstock}`, { actions: added ? [{ label: "Undo", run: () => act(() => api("DELETE", `/api/stock/${added.id}`)) }] : [] });
+      } catch (_) { draw(); } finally { m.adding = false; }
+      return;
+    }
     if ("grocery" in d) {
       const ing = IX.ing.get(id);
       const space = ing.stock.find(s => s.space === "pantry") ? "pantry" : ing.stock.length ? "kitchen" : "manual";
@@ -179,8 +189,9 @@ const onAnyList = iid => activeLists().some(l => l.items.some(i => i.ingredient_
 
 // ── image picker (choices from lookups + upload + URL) ──────────────────────
 // choices: [{src, remote}] where remote=true means a URL still to download.
-function imagePicker(el, { choices = [], selected = null }) {
-  let sel = selected;
+// onChange runs whenever a different picture may be selected.
+function imagePicker(el, { choices = [], selected = null, onChange = () => {} }) {
+  let sel = selected, busy = null;
   const all = [...choices];
   const draw = () => {
     el.innerHTML = `<div class="pic-choices">
@@ -190,15 +201,34 @@ function imagePicker(el, { choices = [], selected = null }) {
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
         <label class="btn small">📷 Upload / take photo<input type="file" accept="image/*" hidden data-file></label>
         <input data-url placeholder="…or paste an image URL" style="flex:1;min-width:160px"><button class="btn small" data-urlgo>Use</button></div>`;
+    onChange();
   };
+  // Download it straight away: many sites block their pictures from showing on
+  // other pages, and this way a bad link says so instead of vanishing.
+  async function useUrl() {
+    const box = $("[data-url]", el), btn = $("[data-urlgo]", el), u = box.value.trim();
+    if (!u || busy) return;
+    btn.disabled = box.disabled = true; btn.textContent = "Getting it…";
+    busy = fetchImage(u);
+    try {
+      all.push({ src: await busy, remote: false }); sel = all.length - 1; draw();
+    } catch (err) {
+      toast(err.message, { err: true, ms: 7000 });
+      const b = $("[data-urlgo]", el), i = $("[data-url]", el);
+      b.disabled = i.disabled = false; b.textContent = "Use"; i.value = u;
+    } finally { busy = null; }
+  }
+
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-pick]");
     if (b) { e.preventDefault(); sel = +b.dataset.pick < 0 ? null : +b.dataset.pick; draw(); }
     if (e.target.closest("[data-urlgo]")) {
       e.preventDefault();
-      const u = $("[data-url]", el).value.trim();
-      if (u) { all.push({ src: u, remote: true }); sel = all.length - 1; draw(); }
+      useUrl();
     }
+  });
+  el.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.matches("[data-url]")) { e.preventDefault(); useUrl(); }
   });
   el.addEventListener("change", async e => {
     if (!e.target.matches("[data-file]") || !e.target.files[0]) return;
@@ -211,12 +241,83 @@ function imagePicker(el, { choices = [], selected = null }) {
   return {
     // Resolve to a stored image name (downloads a remote pick).
     async value() {
+      if (busy) { await busy; await null; }             // Save pressed mid-download
       if (sel == null) return null;
       const c = all[sel];
-      return c.remote ? await fetchImage(c.src) : c.src;
+      if (!c.remote) return c.src;
+      c.getting ||= fetchImage(c.src).then(name => { c.src = name; c.remote = false; return name; }).finally(() => { c.getting = null; });
+      return c.getting;
     },
+    current: () => sel == null ? null : all[sel],
     setChoices(list, s) { all.splice(0, all.length, ...list); sel = s; draw(); },
   };
+}
+
+// ── colour chooser ──────────────────────────────────────────────────────────
+const FOOD_COLORS = ["#f7f3ea", "#ece0c4", "#e3c98f", "#d9a860", "#c8935a", "#a5673a", "#7a4526", "#4a2a1a", "#26201d",
+  "#f4d03f", "#e8a317", "#e07b22", "#d2492a", "#a8231f", "#6e1a2a", "#c65b7c", "#7d4a8a",
+  "#b9c46a", "#7f9a3c", "#4f7a3a", "#2f5230", "#5d6b4a", "#8fb8c9", "#8c8c88"];
+const MAX_COLORS = 4;
+const colorDot = (color, fallback) => {       // one colour, or slices of a mix
+  const cs = (color || fallback || "#c8935a").split(",");
+  return cs.length === 1 ? cs[0] : `conic-gradient(${cs.map((c, i) => `${c} ${i * 100 / cs.length}% ${(i + 1) * 100 / cs.length}%`).join(", ")})`;
+};
+// Resolves to {color, form} or null (cancelled). color is "#rrggbb", several
+// joined by commas for a mix, or "" (detect it from the photo).
+// ``auto``: the colour detected from the photo, or null if there's none to read.
+function colorBox({ name, color, form, auto, container }) {
+  return new Promise(res => {
+    let cs = color ? color.split(",") : [], at = 0;        // none = automatic; ``at`` = the one being changed
+    const shown = () => cs[at] || hexOf(auto || "#c8935a");
+    const kind = JARS[container] ? container : "Large Mason Jar";
+    const m = openModal(`<h2>Look of ${esc(name)}</h2>
+      <div class="color-box"><div class="color-prev"></div>
+        <div class="color-side"><button class="btn" data-auto>✨ Auto-detect from photo</button>
+          <label class="btn color-custom">🎨 Any color<input type="color"></label></div></div>
+      <div><div class="clabel">Colors in the mix</div><div class="color-slots"></div></div>
+      <div class="swatches">${FOOD_COLORS.map(c => `<button class="swatch" data-c="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join("")}</div>
+      <div><div class="clabel">Looks like</div><div class="form-picks">${Object.entries(FORMS).map(([f, F]) =>
+        `<button class="btn small" data-form="${f}"><svg viewBox="-9 -9 18 18" width="22" height="22" aria-hidden="true"></svg>${F.name}</button>`).join("")}</div></div>
+      <div class="actions"><button class="btn" data-no>Cancel</button><button class="btn primary" data-yes>Use this look</button></div>`,
+      { onClose: () => res(null) });
+    const input = $("input[type=color]", m.el);
+    const show = () => {
+      const all = cs.length ? cs : [shown()];
+      $(".color-prev", m.el).innerHTML = jarSvg(kind, { level: 8, color: all.join(), form });
+      $(".color-slots", m.el).innerHTML = all.map((c, i) => `<span class="slot ${i === at ? "sel" : ""}"><button data-slot="${i}" style="background:${c}" aria-label="Color ${i + 1}" aria-pressed="${i === at}"></button>
+        ${all.length > 1 ? `<button class="slot-x" data-slotx="${i}" aria-label="Remove color ${i + 1}">✕</button>` : ""}</span>`).join("")
+        + (all.length < MAX_COLORS ? `<button class="btn small" data-slotadd>+ Add a color</button>` : "");
+      $$("[data-form]", m.el).forEach(b => {
+        const F = FORMS[b.dataset.form], s = F.reach > 9 ? .65 : F.reach > 5 ? 1.05 : F.reach > 3 ? 1.5 : 2.2;
+        b.classList.toggle("on", b.dataset.form === form);
+        $("svg", b).innerHTML = b.dataset.form ? piece(F, all[0], 0, 0, F.turn ? 20 : 0, s)
+          : [[-4, 2, 2.6], [1, 3, 3.6], [5, 2.5, 2], [-1, -1, 2.2], [3, -2, 1.2]].map(([x, y, r], i) => `<circle class="bit" style="fill:${all[i % all.length]}" cx="${x}" cy="${y}" r="${r}"/>`).join("");
+      });
+      if (input.value !== hexOf(shown())) input.value = hexOf(shown());
+      $("[data-auto]", m.el).classList.toggle("on", !cs.length);
+      $$(".swatch", m.el).forEach(s => s.classList.toggle("sel", s.dataset.c === cs[at]));
+    };
+    const pick = c => { cs[at] = c; show(); };
+    $$(".swatch", m.el).forEach(s => { s.onclick = () => pick(s.dataset.c); });
+    $("[data-auto]", m.el).onclick = () => { cs = []; at = 0; show(); };
+    input.oninput = () => pick(input.value);
+    m.el.addEventListener("click", e => {
+      const d = e.target.closest("button")?.dataset;
+      if (!d) return;
+      if (d.form !== undefined) form = d.form;
+      else if (d.slot) at = +d.slot;
+      else if (d.slotx) { cs.splice(+d.slotx, 1); at = Math.max(0, Math.min(at - (+d.slotx < at), cs.length - 1)); }
+      else if ("slotadd" in d) {                       // starts as something that stands out from the last one
+        if (!cs.length) cs = [shown()];
+        cs.push(FOOD_COLORS.find(c => !cs.includes(c) && c === (cs.length === 1 ? "#4f7a3a" : cs.length === 2 ? "#d2492a" : "#ece0c4")) || FOOD_COLORS.find(c => !cs.includes(c)));
+        at = cs.length - 1;
+      } else return;
+      show();
+    });
+    $("[data-no]", m.el).onclick = () => closeModal(m);
+    $("[data-yes]", m.el).onclick = () => { m.onClose = null; closeModal(m); res({ color: cs.join(), form }); };
+    show();
+  });
 }
 
 // ── edit details ────────────────────────────────────────────────────────────
@@ -230,15 +331,50 @@ function editIngredient(id) {
     <label class="field">Description<textarea name="description" rows="3">${esc(ing.description)}</textarea></label>
     <div style="margin-top:-4px"><button class="btn small" data-wiki>📖 Fill from Wikipedia</button></div>
     <label class="field">Notes<textarea name="notes" rows="2" placeholder="e.g. Buy the big Costco bag">${esc(ing.notes)}</textarea></label>
-    ${ing.stock.length ? `<div class="edit-spots"><div class="clabel">Containers</div>${ing.stock.map(st => `
+    ${ing.stock.length ? `<div class="edit-spots"><div class="clabel">Where it lives</div>${ing.stock.map(st => `
       <div class="edit-spot" data-spot="${st.id}">
-        <div class="spot-name">${st.space === "kitchen" ? "🍳" : "🥫"} ${esc(st.location_id ? locPath(st.location_id) : `${st.space === "kitchen" ? "Kitchen" : "Pantry"} · not placed yet`)}</div>
-        ${containerPicker(st.container, "data-ec")}
+        <div class="spot-head"><label class="field">${st.space === "kitchen" ? "🍳 Kitchen" : "🥫 Pantry"} location<select data-ec-loc>${locOptions(st.space, st.location_id)}</select></label>
+          <button class="btn small" data-ec-del>✕ Remove spot</button></div>
+        ${containerPicker(st.container, "data-ec", { img: ing.image, color: ing.color, form: ing.form })}
         <label class="field spot-size">Container size<input data-ec-qty value="${esc(st.container_qty)}" placeholder="500 g"></label>
       </div>`).join("")}</div>` : ""}
     <div><div class="field" style="margin-bottom:6px">Picture <button class="btn small" data-findpics style="margin-left:8px">🔍 Find pictures</button></div><div id="pp"></div></div>
+    <div><div class="clabel">Look in containers</div><div class="color-row"><button class="btn" data-color><span class="dot"></span><span data-color-name></span></button>
+      <button class="btn small" data-color-auto>✨ Auto-detect</button></div></div>
     <div class="actions"><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>Save</button></div>`, { wide: true });
-  const picker = imagePicker($("#pp", m.el), { choices: ing.image ? [{ src: ing.image, remote: false }] : [], selected: ing.image ? 0 : null });
+  let color = ing.color || "", form = ing.form || "", auto = null, picker = null;
+  const showColor = () => {
+    $("[data-color] .dot", m.el).style.background = colorDot(color, auto);
+    $("[data-color-name]", m.el).textContent = `${FORMS[form].name} · ${color ? "your color" : "automatic color"} · change`;
+    $("[data-color-auto]", m.el).hidden = !color;
+    repaintPickers(m.el, { color: color || (auto ? hexOf(auto) : ""), form });
+  };
+  // The automatic colour follows whichever picture is selected (one not
+  // downloaded yet can't be read, so it's worked out after saving).
+  const readAuto = async () => {
+    const c = picker?.current();
+    auto = null;
+    if (c && !c.remote) {
+      const got = jarColorCached(c.src) || await _jarColors.get(c.src);
+      if (picker.current() !== c) return;
+      auto = got;
+    }
+    showColor();
+  };
+  picker = imagePicker($("#pp", m.el), { choices: ing.image ? [{ src: ing.image, remote: false }] : [], selected: ing.image ? 0 : null, onChange: () => readAuto() });
+  readAuto();
+  $("[data-color]", m.el).onclick = async () => {
+    const c = await colorBox({ name: ing.name, color, form, auto, container: ing.stock.find(s => JARS[s.container])?.container });
+    if (c) { ({ color, form } = c); showColor(); }
+  };
+  $("[data-color-auto]", m.el).onclick = () => { color = ""; showColor(); };
+  // Removing a spot takes effect on Save, like everything else here.
+  m.el.addEventListener("click", e => {
+    const b = e.target.closest("[data-ec-del]");
+    if (!b) return;
+    const gone = b.closest("[data-spot]").classList.toggle("gone");
+    b.textContent = gone ? "↩ Keep this spot" : "✕ Remove spot";
+  });
   $("[data-findpics]", m.el).onclick = async e => {
     e.target.disabled = true;
     try {
@@ -275,17 +411,23 @@ function editIngredient(id) {
     const sel = $(".cbtn.sel", spot), st = ing.stock.find(s => s.id === +spot.dataset.spot);
     const container = !sel ? "" : sel.dataset.cpick || $(".cother", spot).value.trim();
     const container_qty = $("[data-ec-qty]", spot).value.trim();
-    return st && (container !== st.container || container_qty !== st.container_qty) ? [st.id, { container, container_qty }] : null;
+    if (!st) return null;
+    if (spot.classList.contains("gone")) return [st.id, null];
+    const location_id = +$("[data-ec-loc]", spot).value || null, b = {};
+    if (container !== st.container) b.container = container;
+    if (container_qty !== st.container_qty) b.container_qty = container_qty;
+    if (location_id !== (st.location_id || null)) b.location_id = location_id;
+    return Object.keys(b).length ? [st.id, b] : null;
   }).filter(Boolean);
   $("[data-cancel]", m.el).onclick = () => closeModal(m);
   $("[data-save]", m.el).onclick = async () => {
-    const body = {};
+    const body = { color, form };
     for (const k of ["name", "label_name", "brand", "category", "description", "notes"]) body[k] = $(`[name=${k}]`, m.el).value;
     try { body.image = await picker.value(); } catch (e) { toast(e.message, { err: true }); return; }
     const spots = spotChanges();
     await act(async () => {
       await api("PATCH", `/api/ingredients/${id}`, body);
-      for (const [sid, b] of spots) await api("PATCH", `/api/stock/${sid}`, b);
+      for (const [sid, b] of spots) await (b ? api("PATCH", `/api/stock/${sid}`, b) : api("DELETE", `/api/stock/${sid}`));
     });
     closeModal(m);
   };
@@ -420,7 +562,7 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
       <label class="place-toggle"><input type="checkbox" data-on ${p.on ? "checked" : ""}> ${isP ? "🥫 In the pantry" : "🍳 In the kitchen"}</label>
       <label class="field">Where<select data-k="location_id">${locOptions(space, p.location_id)}</select></label>
       <div><div class="field" style="margin-bottom:4px">How full</div>${meter({ level: p.level })}</div>
-      <div><div class="clabel">Container</div>${containerPicker(p.container, `data-k="container"`)}</div>
+      <div><div class="clabel">Container</div>${containerPicker(p.container, `data-k="container"`, { img: st.img })}</div>
       <div class="grid2">
         <label class="field">Container size<input data-k="container_qty" value="${esc(p.container_qty)}" placeholder="500 g"></label>
         ${isP ? `<label class="field">Refill qty<input data-k="refill_qty" value="${esc(p.refill_qty)}" placeholder="1 bag"></label>
@@ -433,6 +575,20 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
       ${placeBlock("kitchen")}${placeBlock("pantry")}
       <p class="muted" style="font-size:.8rem">Pick one, both, or neither (you can place it later).</p>
       <div class="actions"><button class="btn" data-back>‹ Back</button><button class="btn primary" data-save>✓ Add ${esc(st.d.name)}</button></div>`;
+  }
+
+  // Draw the containers in the chosen picture's colour. A picture from the web
+  // has to be downloaded to read it, which saving would do anyway.
+  async function readPicture() {
+    const c = picker?.current();
+    st.img = c && !c.remote ? c.src : null;
+    if (!c || !c.remote || !S.user) return;
+    try {
+      const name = await picker.value();
+      if (picker.current() !== c) return;
+      st.img = name;
+      if (st.step === 3) repaintPickers(m.el, { img: name });
+    } catch (_) { /* saving will say what's wrong */ }
   }
 
   async function save(btn) {
@@ -467,7 +623,7 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
       else if (st.step === 3) { st.step = 2; step2(); }
       return;
     }
-    if ("next" in d) { if (saveStep2()) { st.step = 3; step3(); } return; }
+    if ("next" in d) { if (saveStep2()) { st.step = 3; readPicture(); step3(); } return; }
     if ("save" in d) return save(t);
     if (d.cpick !== undefined) {
       const p = st.places[t.closest("[data-space]").dataset.space];

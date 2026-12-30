@@ -43,7 +43,12 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
   - a 0–10 level meter (tap a segment), plus **Full** / **Empty** buttons
   - container type and size; for the pantry, refill quantity and price to replace
 - **Add to grocery list**, **Archive**, **Edit details** (name, label name, brand, category,
-  description, notes, picture), **Delete**.
+  description, notes, picture, color, and each spot's location and container), **Delete**.
+- **Color**: a container's contents take their color from the photo. If it
+  looks off, choose one in **Edit details**; **Auto-detect** goes back to the photo's.
+  Add up to 4 colors for a mix (Italian seasoning), and pick what it looks like:
+  powder, flakes, seeds, cloves, leaves, star anise or sticks. An empty container
+  keeps a few bits inside and spilled around it, so you can still tell what it held.
 - **Purchase history**: every time it was bought, how much, the price, the days
   between purchases, and how often you usually buy it. Ticking it off a grocery
   list logs a purchase automatically; you can also log one by hand.
@@ -62,7 +67,7 @@ A three-step wizard:
    Or just use the name as typed.
 2. **Details & picture**: check the name, brand, category and description,
    then choose a picture from the search results, upload or take a photo, or
-   paste an image URL.
+   paste an image URL (a web page's link works too, using its main picture).
 3. **Where it lives**: kitchen spot, pantry spot, both or neither, each with a
    container, a fill level and (for the pantry) a refill quantity and price.
 
@@ -114,6 +119,13 @@ To log every device out, delete `data/secret_key` and restart the container.
   (`.paprikarecipes`), then **+ Add recipe → Import from Paprika**. Photos,
   ratings, notes, dates and categories (as collections) come along. It runs in
   the background, and importing the same file again skips what's already here.
+- **From a photo**: **+ Add recipe → From a photo** opens the camera or your
+  pictures. Add up to 6 pages of a recipe (a cookbook, a card, a screenshot).
+  The text is read on the Pi itself with [RapidOCR](https://github.com/RapidAI/RapidOCR),
+  so photos never leave it, and they aren't saved. It takes 5 to 10 seconds a
+  page, copes with columns, and opens in the editor beside your photos with
+  doubtful amounts listed. Small printed fractions are its weak spot, joined-up
+  handwriting mostly won't work, and two recipes in one photo run together.
 - **Add**: import from a URL (uses [recipe-scrapers](https://github.com/hhursev/recipe-scrapers),
   which covers hundreds of sites plus any page with schema.org recipe data),
   **browse** TheMealDB's free recipe collection, **paste** a recipe's text, or
@@ -254,6 +266,7 @@ store.py          Business logic: snapshot, locations, ingredients/stock, lists,
 auth.py           Koillection-account login; every change needs it
 meals.py          Meal plan and cooking log
 paprika.py        Paprika export importer (background job)
+photo.py          Reads a recipe out of photos (RapidOCR, in its own process)
 db.py             SQLite schema + connection helpers
 sources.py        TheMealDB / Open Food Facts lookups, image download+resize, recipe import/paste, line matching
 koi_mirror.py     Background one-way push to Koillection
@@ -267,7 +280,7 @@ static/
   places.js       Kitchen / Pantry / bins, location editor
   ingredient.js   Ingredient card, add wizard, image picker, add-to-grocery
   lists.js        Running low, put away, duplicates, grocery lists
-  recipes.js      Recipe book, import/browse/paste, editor
+  recipes.js      Recipe book, import/photo/browse/paste, editor
   units.js        Scaling and US ↔ metric conversion
   cook.js         Cooking mode, "I made this" log
   plan.js         Weekly meal plan

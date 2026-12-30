@@ -102,13 +102,15 @@ function lidTopPct(kind) {
 // contents (faint above the fill line) instead of its colour. trim = cut most
 // of the empty space above short jars, so they're drawn bigger than true scale
 // where the container is sized to fit (shelves and tiles). Returns "" for containers that aren't presets.
-function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title = "", photo = false, label = "", trim = false } = {}) {
+function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title = "", photo = false, label = "", trim = false, color: chosen = "", form = "" } = {}) {
   const J = JARS[kind], S = JAR_SHAPES[kind];
   if (!J) return "";
   const id = `jar${++_jarSeq}`, L = S.lid, H = jarH(kind);
   const y0 = trim ? (S.headroom || 0) * TRIM : 0, vh = H - y0;
   const fillY = S.bottom - (S.bottom - S.top) * Math.max(0, Math.min(LMAX, level)) / LMAX;
-  const color = img ? jarColorCached(img) : null;
+  const color = chosen ? chosen.split(",")[0] : img ? jarColorCached(img) : null;
+  const look = contentsLook(chosen, form), k = .7 + J.w / 100;       // bigger bits in bigger containers, so they still read
+  const few = J.w < 60 ? k * 1.4 : k;                  // the last few bits in an empty one
   let lid = S.lidSvg ? S.lidSvg(id) : "";
   if (L) {
     const ridges = S.ridges === "v"
@@ -119,7 +121,7 @@ function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title =
   }
   return `<svg class="jar${S.tint ? ` tint-${S.tint}` : ""}" viewBox="0 ${y0} ${J.w} ${vh}" width="${J.w * scale}" height="${vh * scale}"
       ${sid != null ? `data-sid="${sid}" data-top="${S.top}" data-bottom="${S.bottom}" data-h="${H}"` : ""}
-      ${img ? `data-img="${esc(img)}"` : ""} style="--jw:${J.w};--jh:${vh};${color ? `--jar-fill:${color}` : ""}" role="img" aria-label="${esc(title || kind)}">
+      ${img && !chosen ? `data-img="${esc(img)}"` : ""} style="--jw:${J.w};--jh:${vh};${color ? `--jar-fill:${color}` : ""}" role="img" aria-label="${esc(title || kind)}">
     ${title ? `<title>${esc(title)}</title>` : ""}
     <defs>
       <clipPath id="${id}c"><path d="${S.body}"/></clipPath>
@@ -129,20 +131,97 @@ function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title =
       <linearGradient id="${id}b" x1="0" x2="1"><stop offset="0" stop-color="#c9bfb1"/><stop offset=".35" stop-color="#f3efe8"/><stop offset=".7" stop-color="#e2dbd0"/><stop offset="1" stop-color="#bcb2a4"/></linearGradient>
       <linearGradient id="${id}r" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c8344a"/><stop offset=".6" stop-color="#a8223a"/><stop offset="1" stop-color="#7f1528"/></linearGradient>
       <pattern id="${id}g" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx=".8" cy=".8" r=".35"/><circle cx="2.3" cy="2.1" r=".3"/></pattern>
+      ${level > 0 && look.bits && !(photo && img) ? bitsPattern(`${id}m`, look, k) : ""}
     </defs>
     <path class="jar-glass" d="${S.body}"/>
     ${photo && img ? `<g clip-path="url(#${id}c)">${photoFill(img, J.w, S, fillY, level)}</g>` : level > 0 ? `<g clip-path="url(#${id}c)">
       <rect class="jar-c" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}"/>
-      <rect class="jar-grain" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}" fill="url(#${id}g)"/>
-      <rect class="jar-surface" x="0" y="${fillY}" width="${J.w}" height="1.2"/></g>` : ""}
+      ${look.solid ? `<rect class="jar-gaps" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}"/>` : ""}
+      <rect class="jar-grain" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}" fill="url(#${id}${look.bits ? "m" : "g"})"/>
+      ${look.solid ? looseRow(look, k, J.w, fillY) : `<rect class="jar-surface" x="0" y="${fillY}" width="${J.w}" height="1.2"/>`}</g>`
+      : `<g class="jar-left" clip-path="url(#${id}c)">${leftovers(look, few, J.w, S.bottom)}</g>`}
     ${S.tint ? `<path class="jar-tint" d="${S.body}"/>` : ""}
     ${(S.threads || []).map(y => `<line class="jar-thread" x1="${L.x + 1.5}" y1="${y}" x2="${L.x + L.w - 1.5}" y2="${y}"/>`).join("")}
     <path class="jar-shine" d="M${shineFor(kind)}"/>
     <path class="jar-edge" d="${S.body}"/>
     ${S.extras || ""}
     ${lid}
+    ${level > 0 || (photo && img) ? "" : spill(look, few, J.w, H)}
     ${label ? jarLabel(kind, label) : ""}
   </svg>`;
+}
+
+// ── what the contents look like ─────────────────────────────────────────────
+// Each form is one piece drawn round (0,0) in ``c``: ``tile`` is the size of the
+// repeating square it's scattered over and ``grid`` how many pieces go across it.
+// Powder has no pieces of its own; a mix of colours gets coloured specks.
+const PETAL = Array.from({ length: 8 }, (_, i) => `<path transform="rotate(${i * 45})" d="M0,0 C1.7,-1.6 1.7,-4.4 0,-6.4 C-1.7,-4.4 -1.7,-1.6 0,0 Z"/><ellipse class="bit-dark" transform="rotate(${i * 45})" cx="0" cy="-3.6" rx=".55" ry="1.2"/>`).join("");
+const FORMS = {
+  "":     { name: "Powder", tile: 14, grid: 5, reach: 1.8, draw: () => `<path d="M-1.3,-.3 L-.2,-1.1 L1.2,-.5 L1,.8 L-.6,1.1 Z"/>` },
+  flakes: { name: "Flakes & herbs", tile: 20, grid: 5, reach: 3.2, draw: () => `<path d="M-2.9,-.5 L-.6,-1.7 L2.8,-.6 L1.9,1 L-1.4,1.5 Z"/>` },
+  seeds:  { name: "Seeds & beans", tile: 18, grid: 5, reach: 2.4, draw: () => `<ellipse rx="2.2" ry="1.6"/><ellipse class="bit-light" cx="-.6" cy="-.5" rx=".7" ry=".4"/>` },
+  cloves: { name: "Cloves", tile: 24, grid: 4, reach: 5, draw: () => `<path d="M-.7,4.6 L-1.1,-1.4 L-2.4,-3 L-.9,-2.6 L0,-3 L.9,-2.6 L2.4,-3 L1.1,-1.4 L.7,4.6 Z"/><circle cx="0" cy="-3.4" r="1.4"/>` },
+  leaves: { name: "Leaves", tile: 30, grid: 3, reach: 8.5, draw: () => `<path d="M-8,0 C-4.5,-3.9 3.5,-3.9 8,0 C3.5,3.9 -4.5,3.9 -8,0 Z"/><path class="bit-line" d="M-8,0 L6.5,0 M-3.5,0 L-1.5,-2 M-3.5,0 L-1.5,2 M.8,0 L2.8,-1.8 M.8,0 L2.8,1.8"/>` },
+  stars:  { name: "Star anise", tile: 30, grid: 3, reach: 6.6, draw: () => PETAL + `<circle class="bit-dark" r=".9"/>` },
+  sticks: { name: "Sticks", tile: 30, grid: 4, reach: 13, turn: 16, draw: () => `<rect x="-2.4" y="-12" width="4.8" height="24" rx="1.6"/><path class="bit-line" d="M-.4,-11 L-.4,11 M.9,-11 L.9,11"/>` },
+};
+const FILL = "var(--jar-fill, #c8935a)";      // the first colour, which may still be on its way from the photo
+
+// color: "" or "#a,#b…". ``bits``: pieces to scatter; ``solid``: pieces with gaps between, not powder.
+function contentsLook(color, form) {
+  const F = FORMS[form] || FORMS[""], colors = [FILL, ...(color || "").split(",").slice(1)];
+  return { F, colors, solid: F !== FORMS[""], bits: F !== FORMS[""] || colors.length > 1 };
+}
+// The same "random" numbers every time, so nothing jumps about between redraws.
+function steadyRandom(seed) {
+  return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const piece = (F, c, x, y, turn, k = 1) =>
+  `<g class="bit" style="fill:${c}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(turn)})${k === 1 ? "" : ` scale(${k.toFixed(2)})`}">${F.draw()}</g>`;
+const turnOf = (F, rnd) => F.turn ? (rnd() - .5) * 2 * F.turn : rnd() * 360;
+
+const _bits = new Map();        // the inside of each pattern, by form and colours
+function bitsPattern(id, { F, colors }, k) {
+  const key = F.name + colors.join();
+  if (!_bits.has(key)) {
+    const T = F.tile, n = F.grid, rnd = steadyRandom(7), out = [];
+    const order = Array.from({ length: n * n }, (_, i) => i).sort(() => rnd() - .5);
+    order.forEach((cell, i) => {
+      const x = (cell % n + .15 + rnd() * .7) * T / n, y = (Math.floor(cell / n) + .15 + rnd() * .7) * T / n, turn = turnOf(F, rnd);
+      // pieces over an edge are drawn again on the far side, so the tiles join up
+      for (const dx of [-T, 0, T]) for (const dy of [-T, 0, T])
+        if (x + dx > -F.reach && x + dx < T + F.reach && y + dy > -F.reach && y + dy < T + F.reach)
+          out.push(piece(F, colors[i % colors.length], x + dx, y + dy, turn));
+    });
+    _bits.set(key, out.join(""));
+  }
+  return `<pattern id="${id}" width="${F.tile}" height="${F.tile}" patternUnits="userSpaceOnUse" patternTransform="scale(${k.toFixed(2)})">${_bits.get(key)}</pattern>`;
+}
+// Whole pieces along the fill line, so the top is uneven instead of sliced flat.
+function looseRow({ F, colors }, k, w, y) {
+  const rnd = steadyRandom(3), step = F.tile / F.grid * k, out = [];
+  for (let x = step / 2, i = 0; x < w; x += step, i++)
+    out.push(piece(F, colors[i % colors.length], x, y + (F.turn ? 9 * k : k) + rnd() * 2 * k, turnOf(F, rnd), k));
+  return out.join("");
+}
+
+// Empty: a little left in the bottom, and a bit spilled on the shelf around it.
+// Big pieces lie flat and there are fewer of them.
+const lying = (F, rnd) => F.turn || F === FORMS.cloves ? 90 + (rnd() - .5) * 30 : F === FORMS.leaves ? (rnd() - .5) * 24 : rnd() * 360;
+const small = F => Math.min(1, 5 / F.reach);
+function leftovers({ F, colors, solid }, k, w, floor) {
+  const rnd = steadyRandom(11), c = i => colors[i % colors.length];
+  if (solid) return [.3, .52, .72].map((f, i) => piece(F, c(i), w * f, floor - 2 * k, lying(F, rnd), k * small(F))).join("");
+  return [[.3, 3.6, 1.7], [.52, 5.2, 2.7], [.74, 3, 1.4]].map(([f, rx, ry], i) =>
+    `<ellipse class="bit" style="fill:${c(i)}" cx="${w * f}" cy="${floor}" rx="${rx * k}" ry="${ry * k}"/>`).join("")
+    + [.2, .41, .63, .84].map((f, i) => `<circle class="bit" style="fill:${c(i + 1)}" cx="${w * f}" cy="${floor - 1.2 * k}" r="${.8 * k}"/>`).join("");
+}
+function spill({ F, colors, solid }, k, w, floor) {
+  const rnd = steadyRandom(5), c = i => colors[i % colors.length];
+  const at = solid ? [[-3, 0], [w + 2.5, 0], [w * .62, .8]] : [[-4.6, 0, .7], [-2, .5, 1.2], [w * .24, 1, .8], [w * .7, 1.1, 1], [w + 1.4, .4, 1.4], [w + 3.9, -.1, .9], [w + 6, .5, .6]];
+  return `<g class="jar-spill">${at.map(([x, y, r], i) => solid
+    ? piece(F, c(i), x, floor - 1.2 * k + y, lying(F, rnd), k * small(F) * .9)
+    : `<ellipse class="bit" style="fill:${c(i)}" cx="${x}" cy="${floor - r * k * .6 + y}" rx="${r * k * 1.15}" ry="${r * k * .85}"/>`).join("")}</g>`;
 }
 
 // The photo cropped to the container body: a ghost of it all the way up, and
@@ -211,7 +290,7 @@ function stockVisual(ing, st, { shelf = false } = {}) {
   const labels = shelf && UI.jarLabels;
   return {
     cls: `v-jar${labels ? " v-labels" : ""}`,
-    html: jarSvg(st.container, { level: st.level, img: ing.image, title: `${ing.name} · ${st.container} · ${st.level * 10}%`,
+    html: jarSvg(st.container, { level: st.level, img: ing.image, color: ing.color, form: ing.form, title: `${ing.name} · ${st.container} · ${st.level * 10}%`,
       photo: UI.jarPhotos, trim: true, label: labels ? ing.label_name || ing.name : "" }),
   };
 }
@@ -253,12 +332,16 @@ function jarColorCached(img) {
   return null;
 }
 
+// "#rrggbb" or "rgb(r,g,b)" -> [r, g, b]
+const rgbOf = c => c[0] === "#" ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number);
+const hexOf = c => "#" + rgbOf(c).map(n => n.toString(16).padStart(2, "0")).join("");
+
 // Where a photo's colour falls when sorting: round the rainbow from red, then
 // whites, greys and blacks from light to dark, then things with no photo.
-function colorRank(img) {
-  const m = img && (jarColorCached(img) || "").match(/\d+/g);
-  if (m) {
-    const [r, g, b] = m.map(Number), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+function colorRank(ing) {
+  const c = ing.color || (ing.image && jarColorCached(ing.image));
+  if (c) {
+    const [r, g, b] = rgbOf(c), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
     if (d < 24 || d / mx < .16) return 1000 - (r + g + b) / 3;
     const h = 60 * (mx === r ? (g - b) / d : mx === g ? 2 + (b - r) / d : 4 + (r - g) / d);
     return (h + 375) % 360;                       // pinkish reds start the row, not end it
@@ -318,14 +401,20 @@ function jarLevelAt(svg, clientY) {
 
 // ── picker: the presets + "Other…" free text ─────────────────────────────────
 // inputAttrs go on the free-text input so the existing change handlers save it.
-function containerPicker(value, inputAttrs) {
+// look = {img, color, form}: draws them holding that ingredient.
+function containerPicker(value, inputAttrs, look = {}) {
   const other = !!value && !JARS[value];
   return `<div class="cpick">
     ${Object.keys(JARS).map(k => `<button type="button" class="cbtn ${k === value ? "sel" : ""}" data-cpick="${k}" title="${k} (${JARS[k].size})">
-      <span class="cicon">${jarSvg(k, { level: 7, scale: 0.4 })}</span><span>${JARS[k].label || k.replace(" Jar", "")}<small>${JARS[k].note || JARS[k].size}</small></span></button>`).join("")}
+      <span class="cicon">${jarSvg(k, { level: 7, scale: 0.4, ...look })}</span><span>${JARS[k].label || k.replace(" Jar", "")}<small>${JARS[k].note || JARS[k].size}</small></span></button>`).join("")}
     <button type="button" class="cbtn ${other ? "sel" : ""}" data-cpick=""><span class="cicon cother-ic">✎</span><span>Other<small>type it</small></span></button>
     <input class="cother" ${inputAttrs} value="${esc(other ? value : "")}" placeholder="Bag, Box, Bottle…" ${other ? "" : "hidden"}>
   </div>`;
+}
+
+// Redraw the pickers inside ``el`` for a different colour, form or photo.
+function repaintPickers(el, look) {
+  $$(".cbtn", el).forEach(b => { if (b.dataset.cpick) $(".cicon", b).innerHTML = jarSvg(b.dataset.cpick, { level: 7, scale: 0.4, ...look }); });
 }
 
 // Size to use after picking ``kind``: the preset's, unless a custom size was typed.

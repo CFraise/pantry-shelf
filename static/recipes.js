@@ -266,11 +266,12 @@ ACT["recipe-del"] = async el => {
 };
 ACT["recipe-edit"] = el => recipeEditor(RCACHE.get(+el.dataset.id));
 
-// ── adding: URL / paste / browse / blank ────────────────────────────────────
+// ── adding: URL / photo / paste / browse / blank ────────────────────────────────────
 ACT["recipe-add"] = () => {
   const m = openModal(`<h2>Add a recipe</h2>
     <form id="rurl" class="add-item"><input type="url" placeholder="Paste a recipe link: https://…" required><button class="btn primary">Import</button></form>
     <div class="rows">
+      <button class="row clickable" data-photo style="text-align:left"><div class="thumb">📷</div><div class="main"><b>From a photo</b><small>Photograph a cookbook page or recipe card, or choose a picture you have</small></div></button>
       <label class="row clickable" style="text-align:left"><div class="thumb">🌶️</div><div class="main"><b>Import from Paprika</b><small>Choose a .paprikarecipes export. Photos, ratings and categories come too</small></div><input type="file" data-paprika hidden></label>
       <button class="row clickable" data-browse style="text-align:left"><div class="thumb">🌍</div><div class="main"><b>Browse recipes</b><small>Search TheMealDB's free recipe collection</small></div></button>
       <button class="row clickable" data-paste style="text-align:left"><div class="thumb">📋</div><div class="main"><b>Paste recipe text</b><small>For sites that block importing: copy the recipe from your browser</small></div></button>
@@ -294,6 +295,7 @@ ACT["recipe-add"] = () => {
     const t = e.target.closest("button");
     if (!t) return;
     if ("browse" in t.dataset) { closeModal(m); browseRecipes(); }
+    if ("photo" in t.dataset) { closeModal(m); photoRecipe(); }
     if ("paste" in t.dataset) { closeModal(m); pasteRecipe(); }
     if ("blank" in t.dataset) { closeModal(m); recipeEditor({ title: "", ingredients: [], directions: [], collections: UI.recipeCol ? [UI.recipeCol] : [] }); }
   });
@@ -331,6 +333,78 @@ async function importPaprika(file) {
     show(`<p style="color:#ff8a80">${esc(err.message)}</p>`);
     if (!open) toast(err.message, { err: true });
   }
+}
+
+// Shrink a photo before sending it, so a phone's 12 MP shots upload quickly.
+async function shrinkPhoto(file, edge = 2200) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, edge / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);      // see-through screenshots
+    g.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(b => r(b || file), "image/jpeg", .88));
+  } catch (_) { return file; }        // a format this browser can't draw: let the server try
+  finally { URL.revokeObjectURL(url); }
+}
+
+// Photograph or choose the page(s) of a recipe and have the server read the text.
+async function photoRecipe() {
+  if (!S.user && !await logIn()) return;        // before taking any photos
+  const MAX = 6, pages = [];                    // [{blob, url}]
+  let open = true, busy = false, handed = false;
+  const m = openModal(`<h2>📷 Recipe from a photo</h2>
+    <p class="muted" style="font-size:.85rem">Fill the frame with just the one recipe, flat and well lit. If it runs over several pages, add them all. Print works best; handwriting is hit and miss.</p>
+    <div class="photo-pages" id="ppages"></div>
+    <div class="photo-add"><label class="btn">📷 Take a photo<input type="file" accept="image/*" capture="environment" hidden></label>
+      <label class="btn">🖼️ Choose photos<input type="file" accept="image/*" multiple hidden></label></div>
+    <div class="actions"><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-read>Read recipe ›</button></div>`,
+    { onClose: () => { open = false; if (!handed) pages.forEach(p => URL.revokeObjectURL(p.url)); } });
+  const read = $("[data-read]", m.el);
+  const draw = () => {
+    $("#ppages", m.el).innerHTML = pages.map((p, i) => `<div class="photo-page"><img src="${p.url}" alt="Page ${i + 1}">
+      ${busy ? "" : `<button data-drop="${i}" aria-label="Remove page ${i + 1}">✕</button>`}</div>`).join("");
+    $(".photo-add", m.el).hidden = busy || pages.length >= MAX;
+    read.disabled = busy || !pages.length;
+    read.innerHTML = busy ? `<span class="spinner small"></span> Reading…` : "Read recipe ›";
+  };
+  m.el.addEventListener("change", async e => {
+    const files = [...e.target.files];
+    e.target.value = "";                        // so the same photo can be picked again
+    if (files.length > MAX - pages.length) toast(`Only ${MAX} photos at a time`, { err: true });
+    for (const f of files) {
+      const blob = await shrinkPhoto(f);
+      if (!open) return;
+      if (!busy && pages.length < MAX) { pages.push({ blob, url: URL.createObjectURL(blob) }); draw(); }
+    }
+  });
+  m.el.addEventListener("click", e => {
+    const d = e.target.closest("[data-drop]");
+    if (d && !busy) { URL.revokeObjectURL(pages.splice(+d.dataset.drop, 1)[0].url); draw(); }
+  });
+  $("[data-cancel]", m.el).onclick = () => closeModal(m);
+  read.onclick = async () => {
+    busy = true; draw();
+    const fd = new FormData();
+    pages.forEach((p, i) => fd.append("file", p.blob, `page${i + 1}.jpg`));
+    try {
+      const draft = await api("POST", "/api/recipes/parse-photo", fd);
+      if (!open) return;                        // cancelled while it was reading
+      handed = true;                            // the editor shows them for checking
+      closeModal(m);
+      recipeEditor({ ...draft, photos: pages.map(p => p.url), collections: UI.recipeCol ? [UI.recipeCol] : [] });
+    } catch (err) {
+      if (!open) return;
+      toast(err.message, { err: true, ms: 7000 });
+      busy = false; draw();
+    }
+  };
+  draw();
 }
 
 function pasteRecipe() {
@@ -382,6 +456,9 @@ function browseRecipes() {
 function recipeEditor(r) {
   const isNew = !r.id;
   const m = openModal(`<h2>${isNew ? (r.title ? "Check the import" : "New recipe") : "Edit recipe"}</h2>
+    ${r.photos ? `<div class="photo-check"><div class="photo-pages">${r.photos.map((u, i) => `<a href="${u}" target="_blank" class="photo-page"><img src="${u}" alt="Page ${i + 1}"></a>`).join("")}</div>
+      <p>Compare this with your photo, amounts especially. Tap a photo to enlarge it.</p>
+      ${r.check?.length ? `<b>Worth a look:</b><ul>${r.check.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}</div>` : ""}
     <label class="field">Title<input name="title" value="${esc(r.title)}"></label>
     <div class="grid2"><label class="field">Serves<input name="servings" value="${esc(r.servings || "")}"></label>
       <label class="field">Total time<input name="total_time" value="${esc(r.total_time || "")}" placeholder="45 min"></label>
@@ -395,7 +472,8 @@ function recipeEditor(r) {
     <div><div class="field" style="margin-bottom:6px">Collections</div><div class="chips" id="ecols">${S.recipe_collections.map(c =>
       `<button class="chip ${(r.collections || []).includes(c.id) ? "on" : ""}" data-col="${c.id}">${esc(c.name)}</button>`).join("")}</div></div>
     <div><div class="field" style="margin-bottom:6px">Picture</div><div id="epic"></div></div>
-    <div class="actions"><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>${isNew ? "Save to recipe book" : "Save"}</button></div>`, { wide: true });
+    <div class="actions"><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>${isNew ? "Save to recipe book" : "Save"}</button></div>`,
+    { wide: true, onClose: () => (r.photos || []).forEach(u => URL.revokeObjectURL(u)) });
   const choices = r.image ? [{ src: r.image, remote: false }] : r.image_url ? [{ src: r.image_url, remote: true }] : [];
   const picker = imagePicker($("#epic", m.el), { choices, selected: choices.length ? 0 : null });
   $("#ecols", m.el).onclick = e => { const c = e.target.closest("[data-col]"); if (c) { e.preventDefault(); c.classList.toggle("on"); } };

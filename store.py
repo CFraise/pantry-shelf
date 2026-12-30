@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict
 from datetime import datetime, timedelta
 
@@ -42,6 +43,23 @@ def _price(v):
         raise BadRequest("price must be a number")
 
 
+def _color(v) -> str:
+    v = _clean(v).lower()
+    if v and not re.fullmatch(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){0,3}", v):
+        raise BadRequest("color must look like #c8935a, or up to 4 of them joined by commas")
+    return v
+
+
+FORMS = ("", "flakes", "seeds", "cloves", "leaves", "stars", "sticks")     # drawn by FORMS in jars.js
+
+
+def _form(v) -> str:
+    v = _clean(v)
+    if v not in FORMS:
+        raise BadRequest("unknown form")
+    return v
+
+
 def _update(c, table: str, id_: int, body: dict, allowed: dict) -> None:
     """UPDATE only the keys present in ``body``; ``allowed`` maps key -> coercer."""
     sets, args = [], []
@@ -76,7 +94,7 @@ def snapshot() -> dict:
     with db.tx() as c:
         locations = db.rows(c.execute("SELECT * FROM locations ORDER BY position, id"))
         ings = db.rows(c.execute(
-            "SELECT id, name, label_name, description, category, brand, image, source, source_ref, notes, "
+            "SELECT id, name, label_name, description, category, brand, image, color, form, source, source_ref, notes, "
             "archived, created_at, updated_at FROM ingredients ORDER BY name COLLATE NOCASE"))
         stock = db.rows(c.execute("SELECT * FROM stock ORDER BY id"))
         last_bought = {r[0]: r[1] for r in c.execute(
@@ -202,7 +220,7 @@ def reorder_locations(ids: list[int]) -> None:
 
 ING_FIELDS = {
     "name": lambda v: _clean(v) or "Unnamed", "label_name": _clean, "description": _clean, "category": _clean,
-    "brand": _clean, "image": lambda v: v or None, "source": _clean, "source_ref": _clean,
+    "brand": _clean, "image": lambda v: v or None, "color": _color, "form": _form, "source": _clean, "source_ref": _clean,
     "notes": _clean, "archived": lambda v: 1 if v else 0,
 }
 def _space(v):
