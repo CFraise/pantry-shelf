@@ -45,7 +45,7 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
 - **Add to grocery list**, **Archive**, **Edit details** (name, label name, brand, category,
   description, notes, picture, color, and each spot's location and container), **Delete**.
 - **Color**: a container's contents take their color from the photo. If it
-  looks off, choose one in **Edit details**; **Auto-detect** goes back to the photo's.
+  looks off, choose one in **Edit details** or while adding the ingredient; **Auto-detect** goes back to the photo's.
   Add up to 4 colors for a mix (Italian seasoning), and pick what it looks like:
   powder, flakes, seeds, cloves, leaves, star anise or sticks. An empty container
   keeps a few bits inside and spilled around it, so you can still tell what it held.
@@ -278,6 +278,7 @@ static/
   style.css       movie-shelf palette + shelf/bin visuals
   core.js         State, router, modals, toasts, home, search
   places.js       Kitchen / Pantry / bins, location editor
+  photos.js       Fits ingredient photos to the dark page: removes white backgrounds, frames the rest
   ingredient.js   Ingredient card, add wizard, image picker, add-to-grocery
   lists.js        Running low, put away, duplicates, grocery lists
   recipes.js      Recipe book, import/photo/browse/paste, editor

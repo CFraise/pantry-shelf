@@ -259,7 +259,7 @@ const FOOD_COLORS = ["#f7f3ea", "#ece0c4", "#e3c98f", "#d9a860", "#c8935a", "#a5
   "#b9c46a", "#7f9a3c", "#4f7a3a", "#2f5230", "#5d6b4a", "#8fb8c9", "#8c8c88"];
 const MAX_COLORS = 4;
 const colorDot = (color, fallback) => {       // one colour, or slices of a mix
-  const cs = (color || fallback || "#c8935a").split(",");
+  const cs = (color || hexOf(fallback || "#c8935a")).split(",");      // a photo's colour is "rgb(r,g,b)"
   return cs.length === 1 ? cs[0] : `conic-gradient(${cs.map((c, i) => `${c} ${i * 100 / cs.length}% ${(i + 1) * 100 / cs.length}%`).join(", ")})`;
 };
 // Resolves to {color, form} or null (cancelled). color is "#rrggbb", several
@@ -453,6 +453,7 @@ ACT["add-ing"] = el => addIngredient({ name: el.dataset.name || "", space: el.da
 function addIngredient({ name = "", space = null, loc = null } = {}) {
   const st = {
     step: 1, q: name, results: { generic: [], products: [] }, pick: null,
+    color: "", form: "", img: null, auto: null, reading: null,      // look in containers; auto = the photo's colour
     d: { name, brand: "", category: "", description: "", source: "manual", source_ref: "" },
     places: {
       kitchen: { on: space === "kitchen" || !space, location_id: space === "kitchen" ? loc : null, level: LMAX, container: "", container_qty: "" },
@@ -509,6 +510,8 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     try {
       const r = await api("GET", `/api/lookup?q=${encodeURIComponent(q)}`);
       if (my !== seq) return;
+      // Open Food Facts marks some brands with a language code ("xx:Kroger")
+      for (const x of [...r.generic, ...r.products]) x.brand = (x.brand || "").replace(/(^|, )[a-z]{2}:/g, "$1");
       st.results = r; st.searched = true;
     } catch (e) { toast(e.message, { err: true }); }
     st.loading = false;
@@ -519,7 +522,8 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     const r = st.results[kind][i];
     st.pick = { kind, i };
     st.picker = st.pickerEl = null;
-    st.d = { name: r.name, brand: r.brand || "", category: normCategory(r.category) || normCategory(r.description) || normCategory(r.name),
+    st.color = st.form = "";
+    st.d = { name: r.name, brand: r.brand || "", category: guessCategory(r),
              description: r.description || "",
              source: r.source, source_ref: r.source_ref };
     // The packet's size is only a starting point: a preset container has its own.
@@ -578,7 +582,9 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
       <label class="place-toggle"><input type="checkbox" data-on ${p.on ? "checked" : ""}> ${isP ? "🥫 In the pantry" : "🍳 In the kitchen"}</label>
       <label class="field">Where<select data-k="location_id">${locOptions(space, p.location_id)}</select></label>
       <div><div class="field" style="margin-bottom:4px">How full</div>${meter({ level: p.level })}</div>
-      <div><div class="clabel">Container</div>${containerPicker(p.container, `data-k="container"`, { img: st.img })}</div>
+      <div><div class="clabel">Container</div>${containerPicker(p.container, `data-k="container"`, { img: st.img, color: st.color, form: st.form })}</div>
+      <div><div class="clabel">Look in containers</div><div class="color-row"><button class="btn" data-color><span class="dot"></span><span data-color-name></span></button>
+        <button class="btn small" data-color-auto>✨ Auto-detect</button></div></div>
       <div class="grid2">
         <label class="field">Container size<input data-k="container_qty" value="${esc(p.container_qty)}" placeholder="500 g"></label>
         ${isP ? `<label class="field">Refill qty<input data-k="refill_qty" value="${esc(p.refill_qty)}" placeholder="1 bag"></label>
@@ -591,20 +597,37 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
       ${placeBlock("kitchen")}${placeBlock("pantry")}
       <p class="muted" style="font-size:.8rem">Pick one, both, or neither (you can place it later).</p>
       <div class="actions"><button class="btn" data-back>‹ Back</button><button class="btn primary" data-save>✓ Add ${esc(st.d.name)}</button></div>`;
+    showLook();
+  }
+
+  // The look belongs to the ingredient, so both places show and change the same one.
+  function showLook() {
+    $$("[data-color] .dot", m.el).forEach(d => { d.style.background = colorDot(st.color, st.auto); });
+    $$("[data-color-name]", m.el).forEach(n => { n.textContent = `${FORMS[st.form].name} · ${st.color ? "your color" : "automatic color"} · change`; });
+    $$("[data-color-auto]", m.el).forEach(b => { b.hidden = !st.color; });
+    repaintPickers(m.el, { img: st.img, color: st.color, form: st.form });
   }
 
   // Draw the containers in the chosen picture's colour. A picture from the web
   // has to be downloaded to read it, which saving would do anyway.
-  async function readPicture() {
+  function readPicture() {
     const c = picker?.current();
     st.img = c && !c.remote ? c.src : null;
-    if (!c || !c.remote || !S.user) return;
-    try {
-      const name = await picker.value();
-      if (picker.current() !== c) return;
-      st.img = name;
-      if (st.step === 3) repaintPickers(m.el, { img: name });
-    } catch (_) { /* saving will say what's wrong */ }
+    st.auto = st.reading = null;
+    if (!c || (c.remote && !S.user)) return;
+    const mine = st.reading = (async () => {
+      let got = null, img = null;
+      await null;                               // ``mine`` has to be set first
+      try {
+        img = c.remote ? await picker.value() : c.src;
+        got = jarColorCached(img) || await _jarColors.get(img);
+      } catch (_) { /* saving will say what's wrong */ }
+      if (st.reading === mine) {
+        st.reading = null; st.img = img; st.auto = got;
+        if (st.step === 3) showLook();
+      }
+      return got;
+    })();
   }
 
   async function save(btn) {
@@ -612,7 +635,7 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     try {
       const image = picker ? await picker.value() : null;
       const stock = ["kitchen", "pantry"].filter(s => st.places[s].on).map(s => ({ space: s, ...st.places[s] }));
-      const ing = await api("POST", "/api/ingredients", { ...st.d, image, stock });
+      const ing = await api("POST", "/api/ingredients", { ...st.d, color: st.color, form: st.form, image, stock });
       await refresh();
       closeModal(m);
       toast(`Added ${ing.name}`, { actions: [{ label: "Open", run: () => showIngredient(ing.id) }, { label: "+ Another", run: () => addIngredient({ space, loc }) }] });
@@ -630,8 +653,9 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     if (d.pick) { const [k, i] = d.pick.split(":"); return choose(k, +i); }
     if ("plain" in d) {
       if (st.pick) { st.step = 2; return step2(); }
-      st.d = { name: st.q.trim(), brand: "", category: normCategory(st.q), description: "", source: "manual", source_ref: "" };
+      st.d = { name: st.q.trim(), brand: "", category: guessCategory({ name: st.q }), description: "", source: "manual", source_ref: "" };
       st.picker = st.pickerEl = null;
+      st.color = st.form = "";
       st.step = 2; step2(); return wikiFill(null);
     }
     if ("back" in d) {
@@ -641,6 +665,12 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     }
     if ("next" in d) { if (saveStep2()) { st.step = 3; readPicture(); step3(); } return; }
     if ("save" in d) return save(t);
+    if ("colorAuto" in d) { st.color = ""; return showLook(); }
+    if ("color" in d) {
+      const box = Object.values(st.places).find(p => p.on && JARS[p.container]);
+      return colorBox({ name: st.d.name, color: st.color, form: st.form, auto: st.reading || st.auto, container: box?.container })
+        .then(c => { if (c) { st.color = c.color; st.form = c.form; showLook(); } });
+    }
     if (d.cpick !== undefined) {
       const p = st.places[t.closest("[data-space]").dataset.space];
       return cpickClick(t, p.packet ? "" : p.container_qty, (c, q) => { p.container = c; p.container_qty = q; p.packet = false; step3(); });

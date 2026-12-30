@@ -184,6 +184,17 @@ const CAT_RULES = [
   [/dairy|milk|cheese|butter|yog(h)?urt|cream|\beggs?\b/, "Dairy"],
   [/produce|fruit|vegetable|\bveg\b|fresh/, "Produce"],
 ];
+// Well-known names that outside categories get wrong ("Grain" for flour, "Pulse" for poppy seeds).
+const NAME_RULES = [
+  [/lemon pepper|(garlic|celery|onion|seasoned|seasoning) salt/, "Seasoning blend"],
+  [/\b(poppy|sesame|chia|flax|hemp|sunflower|pumpkin)\b.*\bseeds?\b|^(chia|flax|linseed)$/, "Nuts & seeds"],
+  [/\bflour\b|\bcacao\b|\bcocoa\b|baking (powder|soda)/, "Baking"],
+];
+function guessCategory(r) {
+  const n = String(r.name || "").toLowerCase().trim();
+  for (const [re, c] of NAME_RULES) if (re.test(n)) return c;
+  return normCategory(r.category) || normCategory(r.description) || normCategory(r.name);
+}
 function normCategory(raw) {
   const s = String(raw || "").toLowerCase().trim();
   if (!s) return "";
