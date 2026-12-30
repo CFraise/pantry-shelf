@@ -264,11 +264,14 @@ const colorDot = (color, fallback) => {       // one colour, or slices of a mix
 };
 // Resolves to {color, form} or null (cancelled). color is "#rrggbb", several
 // joined by commas for a mix, or "" (detect it from the photo).
-// ``auto``: the colour detected from the photo, or null if there's none to read.
+// ``auto``: the colour detected from the photo, or null if there's none to read,
+// or a promise of either while it's still being read.
 function colorBox({ name, color, form, auto, container }) {
   return new Promise(res => {
     let cs = color ? color.split(",") : [], at = 0;        // none = automatic; ``at`` = the one being changed
-    const shown = () => cs[at] || hexOf(auto || "#c8935a");
+    let reading = auto instanceof Promise ? auto : null;
+    if (reading) auto = null;
+    const shown = () => cs[at] || hexOf(auto || (reading ? "#8c8c88" : "#c8935a"));      // grey until it's known
     const kind = JARS[container] ? container : "Large Mason Jar";
     const m = openModal(`<h2>Look of ${esc(name)}</h2>
       <div class="color-box"><div class="color-prev"></div>
@@ -286,7 +289,7 @@ function colorBox({ name, color, form, auto, container }) {
       $(".color-prev", m.el).innerHTML = jarSvg(kind, { level: 8, color: all.join(), form });
       $(".color-slots", m.el).innerHTML = all.map((c, i) => `<span class="slot ${i === at ? "sel" : ""}"><button data-slot="${i}" style="background:${c}" aria-label="Color ${i + 1}" aria-pressed="${i === at}"></button>
         ${all.length > 1 ? `<button class="slot-x" data-slotx="${i}" aria-label="Remove color ${i + 1}">✕</button>` : ""}</span>`).join("")
-        + (all.length < MAX_COLORS ? `<button class="btn small" data-slotadd>+ Add a color</button>` : "");
+        + (all.length < MAX_COLORS ? `<button class="btn small" data-slotadd ${reading && !cs.length ? "disabled" : ""}>+ Add a color</button>` : "");
       $$("[data-form]", m.el).forEach(b => {
         const F = FORMS[b.dataset.form], s = F.reach > 9 ? .65 : F.reach > 5 ? 1.05 : F.reach > 3 ? 1.5 : 2.2;
         b.classList.toggle("on", b.dataset.form === form);
@@ -294,7 +297,9 @@ function colorBox({ name, color, form, auto, container }) {
           : [[-4, 2, 2.6], [1, 3, 3.6], [5, 2.5, 2], [-1, -1, 2.2], [3, -2, 1.2]].map(([x, y, r], i) => `<circle class="bit" style="fill:${all[i % all.length]}" cx="${x}" cy="${y}" r="${r}"/>`).join("");
       });
       if (input.value !== hexOf(shown())) input.value = hexOf(shown());
-      $("[data-auto]", m.el).classList.toggle("on", !cs.length);
+      const ab = $("[data-auto]", m.el);
+      ab.classList.toggle("on", !cs.length);
+      ab.textContent = reading && !cs.length ? "✨ Reading the photo…" : "✨ Auto-detect from photo";
       $$(".swatch", m.el).forEach(s => s.classList.toggle("sel", s.dataset.c === cs[at]));
     };
     const pick = c => { cs[at] = c; show(); };
@@ -317,6 +322,7 @@ function colorBox({ name, color, form, auto, container }) {
     $("[data-no]", m.el).onclick = () => closeModal(m);
     $("[data-yes]", m.el).onclick = () => { m.onClose = null; closeModal(m); res({ color: cs.join(), form }); };
     show();
+    reading?.then(c => { auto = c; reading = null; show(); });
   });
 }
 
@@ -342,29 +348,37 @@ function editIngredient(id) {
     <div><div class="clabel">Look in containers</div><div class="color-row"><button class="btn" data-color><span class="dot"></span><span data-color-name></span></button>
       <button class="btn small" data-color-auto>✨ Auto-detect</button></div></div>
     <div class="actions"><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>Save</button></div>`, { wide: true });
-  let color = ing.color || "", form = ing.form || "", auto = null, picker = null;
+  let color = ing.color || "", form = ing.form || "", auto = null, reading = null, picker = null;
   const showColor = () => {
     $("[data-color] .dot", m.el).style.background = colorDot(color, auto);
     $("[data-color-name]", m.el).textContent = `${FORMS[form].name} · ${color ? "your color" : "automatic color"} · change`;
     $("[data-color-auto]", m.el).hidden = !color;
     repaintPickers(m.el, { color: color || (auto ? hexOf(auto) : ""), form });
   };
-  // The automatic colour follows whichever picture is selected (one not
-  // downloaded yet can't be read, so it's worked out after saving).
-  const readAuto = async () => {
+  // The automatic colour follows whichever picture is selected. One from the web
+  // has to be downloaded to read it (``download``), which saving would do anyway.
+  const readAuto = (download = false) => {
     const c = picker?.current();
-    auto = null;
-    if (c && !c.remote) {
-      const got = jarColorCached(c.src) || await _jarColors.get(c.src);
-      if (picker.current() !== c) return;
-      auto = got;
+    auto = reading = null;
+    if (c && (!c.remote || download)) {
+      const mine = reading = (async () => {
+        let got = null;
+        await null;                             // ``mine`` has to be set first
+        try {
+          const src = c.remote ? await picker.value() : c.src;
+          got = jarColorCached(src) || await _jarColors.get(src);
+        } catch (_) { /* saving will say what's wrong */ }
+        if (reading === mine) { auto = got; reading = null; showColor(); }
+        return got;
+      })();
     }
     showColor();
   };
   picker = imagePicker($("#pp", m.el), { choices: ing.image ? [{ src: ing.image, remote: false }] : [], selected: ing.image ? 0 : null, onChange: () => readAuto() });
   readAuto();
   $("[data-color]", m.el).onclick = async () => {
-    const c = await colorBox({ name: ing.name, color, form, auto, container: ing.stock.find(s => JARS[s.container])?.container });
+    if (!auto && !reading) readAuto(true);
+    const c = await colorBox({ name: ing.name, color, form, auto: reading || auto, container: ing.stock.find(s => JARS[s.container])?.container });
     if (c) { ({ color, form } = c); showColor(); }
   };
   $("[data-color-auto]", m.el).onclick = () => { color = ""; showColor(); };
@@ -508,7 +522,9 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     st.d = { name: r.name, brand: r.brand || "", category: normCategory(r.category) || normCategory(r.description) || normCategory(r.name),
              description: r.description || "",
              source: r.source, source_ref: r.source_ref };
-    if (r.quantity) st.places.pantry.container_qty = st.places.kitchen.container_qty = r.quantity;
+    // The packet's size is only a starting point: a preset container has its own.
+    for (const p of Object.values(st.places))
+      if (!p.sized && !JARS[p.container]) { p.container_qty = r.quantity || ""; p.packet = true; }
     st.step = 2; step2(); wikiFill(r);
   }
 
@@ -627,7 +643,7 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     if ("save" in d) return save(t);
     if (d.cpick !== undefined) {
       const p = st.places[t.closest("[data-space]").dataset.space];
-      return cpickClick(t, p.container_qty, (c, q) => { p.container = c; p.container_qty = q; step3(); });
+      return cpickClick(t, p.packet ? "" : p.container_qty, (c, q) => { p.container = c; p.container_qty = q; p.packet = false; step3(); });
     }
     if (d.lvl !== undefined) {
       const sp = t.closest("[data-space]").dataset.space;
@@ -639,6 +655,7 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     if (!blk) return;
     const p = st.places[blk.dataset.space];
     if (e.target.matches("[data-on]")) { p.on = e.target.checked; blk.classList.toggle("off", !p.on); }
+    else if (e.target.dataset.k === "container_qty") { p.container_qty = e.target.value; p.sized = !!e.target.value.trim(); p.packet = false; }
     else if (e.target.dataset.k) p[e.target.dataset.k] = e.target.dataset.k === "location_id" ? (+e.target.value || null) : e.target.value;
   });
 
