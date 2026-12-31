@@ -236,8 +236,8 @@ MAX_IMAGE_BYTES = 12 * 1024 * 1024
 IMAGE_EDGE = 600
 
 
-def save_image_bytes(content: bytes) -> str:
-    """Normalise to a ≤600px image on disk; return the stored file name.
+def save_image_bytes(content: bytes, edge: int = IMAGE_EDGE) -> str:
+    """Normalise to an image of at most ``edge`` px on disk; return the stored file name.
     PNGs with transparency stay PNG (ingredient cut-outs look best that way)."""
     from PIL import Image, ImageOps
 
@@ -245,7 +245,7 @@ def save_image_bytes(content: bytes) -> str:
         raise ValueError("Image is too large (12 MB max)")
     img = Image.open(io.BytesIO(content))
     img = ImageOps.exif_transpose(img)
-    img.thumbnail((IMAGE_EDGE, IMAGE_EDGE))
+    img.thumbnail((edge, edge))
     has_alpha = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
     name = uuid.uuid4().hex
     buf = io.BytesIO()

@@ -177,6 +177,16 @@ CREATE TABLE IF NOT EXISTS cooks (
     created_at  TEXT NOT NULL
 );
 
+-- Photos and notes left for Claude, see claude_notes.py.
+CREATE TABLE IF NOT EXISTS claude_notes (
+    id          INTEGER PRIMARY KEY,
+    text        TEXT NOT NULL DEFAULT '',
+    images      TEXT NOT NULL DEFAULT '[]',      -- JSON list of file names in images/
+    reply       TEXT NOT NULL DEFAULT '',        -- what was done about it
+    created_at  TEXT NOT NULL,
+    done_at     TEXT
+);
+
 CREATE INDEX IF NOT EXISTS idx_plan_date ON meal_plan(date);
 CREATE INDEX IF NOT EXISTS idx_cooks_recipe ON cooks(recipe_id, made_on);
 CREATE INDEX IF NOT EXISTS idx_refills_ing ON refills(ingredient_id);

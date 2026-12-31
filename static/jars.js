@@ -6,6 +6,7 @@
 
 const JARS = {
   "Spice Jar":       { size: "120 ml", w: 30 },
+  "Simply Organic": { size: "150 ml", w: 30, note: "150 ml · green lid" },
   "Small Mason Jar": { size: "500 ml", w: 46 },
   "Large Mason Jar": { size: "1 L",    w: 52 },
   // LocknLock flip-top pantry containers (Starfrit): the 7 L end-on, the 5 L side-on.
@@ -35,6 +36,15 @@ const JAR_SHAPES = {
   "Spice Jar": {
     body: "M5,46 L5,44 L25,44 L25,46 Q28,46 28,50 L28,96 Q28,99 25,99 L5,99 Q2,99 2,96 L2,50 Q2,46 5,46 Z",
     lid: { x: 3, y: 36.5, w: 24, h: 8, rx: 1.5 }, ridges: "v", top: 47, bottom: 98, shineX: 5, headroom: 35,
+  },
+  // Square glass spice bottle, ~11.5 cm: rounded shoulders, green ribbed metal lid.
+  "Simply Organic": {
+    body: "M4.5,42 L25.5,42 C25.5,45.5 29,46.5 29,51 L28.4,96 Q28.2,99 25,99 L5,99 Q1.8,99 1.6,96 L1,51 C1,46.5 4.5,45.5 4.5,42 Z",
+    top: 44, bottom: 98, shineX: 4, headroom: 30,
+    lidSvg: id => `
+      <path class="jar-lid-green" d="M3.4,33.4 Q3.4,31.6 5.2,31.6 L24.8,31.6 Q26.6,31.6 26.6,33.4 L26.6,38.6 L27.4,41.4 Q27.4,42.6 26.4,42.6 L3.6,42.6 Q2.6,42.6 2.6,41.4 L3.4,38.6 Z" fill="url(#${id}n)"/>
+      <g class="jar-ribs">${Array.from({ length: 15 }, (_, i) => `<line x1="${(4.6 + i * 1.486).toFixed(1)}" y1="33.8" x2="${(4.6 + i * 1.486).toFixed(1)}" y2="38"/>`).join("")}</g>
+      <line class="jar-lid-glint" x1="3.8" y1="39.7" x2="26.2" y2="39.7"/>`,
   },
   "Small Mason Jar": {
     body: "M8,33 L38,33 L38,37 C38,40 43,42 43,48 L43,93 Q43,99 37,99 L9,99 Q3,99 3,93 L3,48 C3,42 8,40 8,37 Z",
@@ -130,6 +140,7 @@ function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title =
       <linearGradient id="${id}t" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4cc3bb"/><stop offset=".6" stop-color="#25a29b"/><stop offset="1" stop-color="#17797a"/></linearGradient>
       <linearGradient id="${id}b" x1="0" x2="1"><stop offset="0" stop-color="#c9bfb1"/><stop offset=".35" stop-color="#f3efe8"/><stop offset=".7" stop-color="#e2dbd0"/><stop offset="1" stop-color="#bcb2a4"/></linearGradient>
       <linearGradient id="${id}r" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c8344a"/><stop offset=".6" stop-color="#a8223a"/><stop offset="1" stop-color="#7f1528"/></linearGradient>
+      <linearGradient id="${id}n" x1="0" x2="1"><stop offset="0" stop-color="#1f5a41"/><stop offset=".35" stop-color="#4f9a78"/><stop offset=".7" stop-color="#2d7355"/><stop offset="1" stop-color="#174632"/></linearGradient>
       <pattern id="${id}g" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx=".8" cy=".8" r=".35"/><circle cx="2.3" cy="2.1" r=".3"/></pattern>
       ${level > 0 && look.bits && !(photo && img) ? bitsPattern(`${id}m`, look, k) : ""}
     </defs>

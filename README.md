@@ -168,6 +168,16 @@ search your recipes, or use what you typed as a placeholder. Tap a planned meal
 to open it, cook it, log it, move it or swap it. ⚠ shows how many of its
 ingredients are low or out, and **Shop for this week** adds those to a list.
 
+### Claude notes
+**📝 Claude notes** on the home screen takes a note, up to 6 photos, or both, to go
+through later with Claude on the command line. Photos are kept bigger than ingredient
+pictures (1800 px) so small print stays readable. **Done** notes move to the bottom.
+
+```bash
+docker exec pantry-shelf python claude_notes.py                      # what's waiting, with photo paths
+docker exec pantry-shelf python claude_notes.py done 3 "What I did"  # finish one, with a reply
+```
+
 ## Where things are stored
 
 | What | Where |
@@ -267,6 +277,7 @@ auth.py           Koillection-account login; every change needs it
 meals.py          Meal plan and cooking log
 paprika.py        Paprika export importer (background job)
 photo.py          Reads a recipe out of photos (RapidOCR, in its own process)
+claude_notes.py   Notes and photos for Claude, plus the command that reads them
 db.py             SQLite schema + connection helpers
 sources.py        TheMealDB / Open Food Facts lookups, image download+resize, recipe import/paste, line matching
 koi_mirror.py     Background one-way push to Koillection
@@ -285,6 +296,7 @@ static/
   units.js        Scaling and US ↔ metric conversion
   cook.js         Cooking mode, "I made this" log
   plan.js         Weekly meal plan
+  notes.js        Claude notes
   jars.js, scenes.js  Container and home button drawings
 ```
 

@@ -494,6 +494,7 @@ route(/^\/$/, () => {
     <button class="btn amber" data-go="#/putaway">📦 Put away <span class="count ${S.putaway.length ? "" : "zero"}">${S.putaway.length}</span></button>
     <button class="btn" data-go="#/all">📋 Everything</button>
     <button class="btn" data-go="#/duplicates">🔁 Duplicates</button>
+    <button class="btn" data-go="#/notes">📝 Claude notes${openNotes() ? ` <span class="count">${openNotes()}</span>` : ""}</button>
   </div>
   ${crit ? `<p class="muted" style="text-align:center;font-size:.85rem">${plural(crit, "thing")} empty or nearly empty.</p>` : ""}
   ${!S.ingredients.length ? `<div class="card empty-note">Start by creating your <a href="#/kitchen">kitchen areas</a> and

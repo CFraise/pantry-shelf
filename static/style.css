@@ -453,6 +453,7 @@ svg.jar pattern circle { fill: rgba(0, 0, 0, .22); }
 .jar-seal { stroke: rgba(120, 128, 138, .7); stroke-width: 1; }
 .jar-lid-red { stroke: #6a1020; stroke-width: .5; }
 .jar-lid-teal { stroke: #0f5f5c; stroke-width: .5; }
+.jar-lid-green { stroke: #123a29; stroke-width: .5; } .jar-ribs line { stroke: rgba(8, 40, 27, .55); stroke-width: .5; } .jar-lid-glint { stroke: rgba(255, 255, 255, .35); stroke-width: .7; }
 .jar-seam-teal { stroke: rgba(0, 50, 48, .35); stroke-width: .6; }
 .jar-seam-red { stroke: rgba(60, 0, 10, .35); stroke-width: .6; }
 .jar-spout { fill: rgba(225, 235, 240, .55); stroke: #a9c3cc; stroke-width: .8; }
@@ -667,3 +668,12 @@ svg.jar pattern circle { fill: rgba(0, 0, 0, .22); }
 .photo-page button { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .7); color: #fff; cursor: pointer; }
 .photo-check { background: var(--surface2); border-radius: 10px; padding: 10px 12px; font-size: .88rem; }
 .photo-check p { margin: 8px 0; } .photo-check ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* ── Claude notes ── */
+.note-new, .note, .note-list { display: flex; flex-direction: column; gap: 10px; }
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-reply { border-left: 3px solid var(--gold); padding-left: 10px; }
+.note-foot { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .note-foot small { margin-right: auto; }
+.note-new > .btn { text-align: center; }
+.note.done { opacity: .7; }
+.note-done summary { cursor: pointer; color: var(--muted); padding: 6px 0; }

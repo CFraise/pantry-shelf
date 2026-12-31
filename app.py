@@ -9,6 +9,7 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 
 import auth
 import backup
+import claude_notes
 import db
 import koi_mirror
 import meals
@@ -98,6 +99,7 @@ def snapshot():
     b = backup.list_backups()
     snap["last_backup"] = b[0]["created"] if b else None
     snap["user"] = auth.user()
+    snap["claude_notes"] = claude_notes.all_notes()
     return jsonify(snap)
 
 
@@ -408,6 +410,25 @@ def rcol_rename(cid):
 @app.delete("/api/recipe-collections/<int:cid>")
 def rcol_delete(cid):
     store.delete_collection(cid)
+    return jsonify({"ok": True})
+
+
+# ── notes for Claude ──────────────────────────────────────────────────────────
+
+@app.post("/api/notes")
+def note_add():
+    request.max_content_length = 64 * 1024 * 1024        # several photos at once
+    return jsonify(claude_notes.create(request.form.get("text", ""), [f.read() for f in request.files.getlist("file")]))
+
+
+@app.patch("/api/notes/<int:nid>")
+def note_update(nid):
+    return jsonify(claude_notes.update(nid, body()))
+
+
+@app.delete("/api/notes/<int:nid>")
+def note_delete(nid):
+    claude_notes.delete(nid)
     return jsonify({"ok": True})
 
 
