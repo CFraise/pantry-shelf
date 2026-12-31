@@ -50,7 +50,10 @@ const JAR_SHAPES = {
   // Dark brown extract bottle, ~13.5 cm: narrow neck flaring to a wide base, white ribbed cap.
   "Vanilla Bottle": {
     body: "M8,31 L22,31 Q23.8,31 23.8,33 C23.8,39 23,42 23.1,46 C23.4,52 28,68 28.9,77.6 L29.1,95.5 Q29,99 25.6,99 L4.4,99 Q1,99 0.9,95.5 L1.1,77.6 C2,68 6.6,52 6.9,46 C7,42 6.2,39 6.2,33 Q6.2,31 8,31 Z",
-    top: 34, bottom: 98, tint: "dark", labelW: 21, shine: "9,35 L11,35 L10.6,46 L6,76 L3.8,76 L8.6,46 Z", headroom: 17,
+    top: 34, bottom: 98, tint: "dark",
+    // where a label can go, and half the glass's width at each height
+    taper: { from: 53, to: 95, half: [[46, 8.1], [53, 9.4], [60.5, 10.8], [69, 12.6], [77.6, 13.9], [98, 14.1]] },
+    shine: "9,35 L11,35 L10.6,46 L6,76 L3.8,76 L8.6,46 Z", headroom: 17,
     lidSvg: id => `
       <rect class="jar-lid" x="7" y="19" width="16" height="11.8" rx="1.2" fill="url(#${id}w)"/>
       <g class="jar-ridges">${Array.from({ length: 13 }, (_, i) => `<line x1="${8.2 + i * 1.13}" y1="20.4" x2="${8.2 + i * 1.13}" y2="29"/>`).join("")}</g>`,
@@ -290,7 +293,35 @@ function lineBreaks(words, max) {
   return out;
 }
 
+// A label on sloping glass: the sticker's sides follow the glass, and the
+// writing is as big as its narrow top edge allows.
+function taperedLabel(S, w, cap, text) {
+  const { from, to, half } = S.taper, EDGE = 1.6, PAD = 2, mid = (from + to) / 2;
+  const halfAt = y => {
+    const i = Math.max(1, half.findIndex(p => p[0] >= y)), [y0, a] = half[i - 1], [y1, b] = half[i];
+    return a + (b - a) * (y - y0) / (y1 - y0) - EDGE;
+  };
+  let best = null;
+  for (const side of [false, true]) for (const lines of lineBreaks(text.trim().split(/\s+/).slice(0, 6), 3)) {
+    const em = Math.max(...lines.map(textEm));
+    for (let fs = cap; fs > 1; fs -= .2) {
+      const tall = side ? em * fs + 2 * PAD : lines.length * fs + PAD, wide = side ? lines.length * fs + 1 : em * fs + PAD;
+      if (tall > to - from || wide / 2 > halfAt(mid - tall / 2)) continue;
+      if (!best || fs > best.fs * (side && !best.side ? 1.2 : 1.02)) best = { fs, side, lines, tall };
+      break;
+    }
+  }
+  if (!best) return "";
+  const { fs, side, lines, tall } = best, cx = w / 2, y1 = mid - tall / 2, y2 = mid + tall / 2;
+  const ys = [y1, ...half.map(p => p[0]).filter(y => y > y1 && y < y2), y2];
+  const pts = [...ys.map(y => [cx + halfAt(y), y]), ...ys.reverse().map(y => [cx - halfAt(y), y])];
+  return `<g class="jar-label"><path d="M${pts.map(p => p.map(n => n.toFixed(1)).join()).join(" L")} Z"/>
+    <g transform="translate(${cx} ${mid})${side ? " rotate(-90)" : ""}">${lines.map((l, i) =>
+      `<text x="0" y="${(i - (lines.length - 1) / 2) * fs + fs * .32}" font-size="${fs}">${esc(l)}</text>`).join("")}</g></g>`;
+}
+
 function jarLabel(kind, text) {
+  if (JAR_SHAPES[kind].taper) return taperedLabel(JAR_SHAPES[kind], JARS[kind].w, jarH(kind) * .16, text);
   const S = JAR_SHAPES[kind], w = JARS[kind].w, span = S.bottom - S.top, LH = 1.0, PAD = 2;
   const boxW = S.labelW || (w - 6) * .84, cap = jarH(kind) * .16;
   let best = null;
@@ -312,25 +343,27 @@ function jarLabel(kind, text) {
 
 // ── how items look in a kitchen area ────────────────────────────────────────
 // Always in their container, filled to the level with the contents' colour or,
-// with Photos on, the ingredient's photo. Both toggles are remembered per device.
+// with Photos on, the ingredient's photo. Labels adds the names; Meters swaps
+// the shelves for tiles with the name and level. All remembered per device.
 
-// {cls, html} for one item. ``shelf``: it sits on a closed shelf, the only place
-// name labels are drawn (open tiles have the name underneath). Items without a
+// {cls, html} for one item. ``shelf``: it stands on a shelf, the only place
+// name labels are drawn (tiles have the name underneath). Items without a
 // preset container keep their photo.
 function stockVisual(ing, st, { shelf = false } = {}) {
   if (!JARS[st.container]) return { cls: "", html: pic(ing) };
   const labels = shelf && UI.jarLabels;
   return {
-    cls: `v-jar${labels ? " v-labels" : ""}`,
+    cls: "v-jar",
     html: jarSvg(st.container, { level: st.level, img: ing.image, color: ing.color, form: ing.form, title: `${ing.name} · ${st.container} · ${st.level * 10}%`,
       photo: UI.jarPhotos, trim: true, label: labels ? ing.label_name || ing.name : "" }),
   };
 }
 
 function jarViewControl() {
-  const btn = (key, text, title) => `<button class="btn ${UI[key] ? "on" : ""}" data-act="jar-toggle" data-key="${key}" aria-pressed="${UI[key]}" title="${title}">${text}</button>`;
+  const btn = (key, text, title, off = false) => `<button class="btn ${UI[key] && !off ? "on" : ""}" ${off ? "disabled" : ""} data-act="jar-toggle" data-key="${key}" aria-pressed="${UI[key]}" title="${title}">${text}</button>`;
   return btn("jarPhotos", "🖼️ Photos", "Fill the containers with the ingredient's photo instead of its colour")
-    + btn("jarLabels", "🏷️ Labels", "Handwritten name labels on closed shelves");
+    + btn("jarLabels", "🏷️ Labels", UI.jarMeters ? "Names are already shown under the meters" : "Handwritten name labels on the containers", UI.jarMeters)
+    + btn("jarMeters", "📊 Meters", "Show each item's name and how full it is, instead of the shelf");
 }
 
 ACT["jar-toggle"] = el => {

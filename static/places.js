@@ -32,15 +32,12 @@ function editTools(loc, { vertical = false } = {}) {
     <button class="icon-btn" data-act="loc-del" data-id="${loc.id}" title="Delete">🗑️</button>`;
 }
 
-// Mini pictures sitting on a shelf; ``limit`` caps how many (rest becomes "+N").
-function shelfMinis(list, limit) {
-  const shown = limit ? list.slice(0, limit) : list;
-  return shown.map(({ ing, st }) =>
-{
+// Everything on a shelf, standing side by side; tap one to open it.
+function shelfMinis(list) {
+  return list.map(({ ing, st }) => {
     const v = stockVisual(ing, st, { shelf: true });
-    return `<div class="mini ${lvlClass(st.level)} ${v.cls}" title="${esc(ing.name)} · ${st.level * 10}%">${v.html}${st.level <= 1 ? `<span class="warn" style="top:calc(${lidTopPct(st.container)}% - 6px)">⚠</span>` : ""}</div>`;
-  }).join("")
-    + (limit && list.length > limit ? `<span class="more">+${list.length - limit} more</span>` : "");
+    return `<button class="mini ${lvlClass(st.level)} ${v.cls}" data-act="ing" data-id="${ing.id}" title="${esc(ing.name)} · ${st.level * 10}%" aria-label="${esc(ing.name)}, ${st.level * 10}%">${v.html}${st.level <= 1 ? `<span class="warn" style="top:calc(${lidTopPct(st.container)}% - 6px)">⚠</span>` : ""}</button>`;
+  }).join("");
 }
 
 // ── Kitchen ─────────────────────────────────────────────────────────────────
@@ -102,31 +99,25 @@ route(/^\/kitchen\/area\/(\d+)$/, (p, id) => {
     ${!shelves.length && !ed ? `<div class="empty-note">No shelves yet. Use <b>Edit shelves</b> to add some, or add ingredients straight to this area.</div>` : ""}
     ${ed ? `<button class="btn" data-act="loc-new" data-space="kitchen" data-kind="shelf" data-parent="${area.id}" style="align-self:flex-start">+ New shelf</button>` : ""}
     ${loose.length ? `<div class="shelf"><div class="shelf-head"><h3>Elsewhere in ${esc(area.name)}</h3><span class="sub">Not on a shelf</span></div>
-      <div class="tiles">${loose.map(x => tile(x.ing, x.st, "", stockVisual(x.ing, x.st))).join("")}</div></div>` : ""}
+      ${UI.jarMeters ? `<div class="tiles">${meterTiles(loose)}</div>` : `<div class="shelf-body">${shelfMinis(loose)}</div>`}</div>` : ""}
   </div></div>`;
 });
 
-// A kitchen shelf: name + subtitle, a plank with a preview of what's on it; tap to open.
+// Meters view: a tile each, with the name and level underneath.
+const meterTiles = items => items.map(x => tile(x.ing, x.st, "", stockVisual(x.ing, x.st))).join("");
+
+// A kitchen shelf: name + subtitle, then everything on it, standing on planks or as meters.
 function shelfBlock(s, ed) {
   const items = stockAt(s.id);
-  const open = UI.openShelves.has(s.id);
-  return `<div class="shelf clickable ${open ? "" : "collapsed"}">
+  const add = `data-act="add-ing" data-space="kitchen" data-loc="${s.id}" title="Add an ingredient to this shelf"`;
+  return `<div class="shelf">
     <div class="shelf-head"><h3>${esc(s.name)}</h3><span class="sub">${esc(s.subtitle)}</span>
       <span class="tools">${ed ? editTools(s, { vertical: true }) : `<span class="muted" style="font-size:.8rem">${plural(items.length, "item")}</span>`}</span></div>
-    ${open ? `<div class="shelf-open"><div class="tiles">${items.map(x => tile(x.ing, x.st, "", stockVisual(x.ing, x.st))).join("")}
-        <button class="tile" data-act="add-ing" data-space="kitchen" data-loc="${s.id}"><div class="pic" style="background:none;border:2px dashed var(--border)"><div class="ph" style="color:var(--muted)">+</div></div><span class="name muted">Add here</span></button></div>
-        <div style="text-align:center;margin-top:8px"><button class="btn small" data-act="shelf-toggle" data-id="${s.id}">Close shelf ▴</button></div></div>`
-      : `<div class="shelf-body" data-act="shelf-toggle" data-id="${s.id}">
-        ${items.length ? shelfMinis(items, 9) : `<span class="hint">Empty shelf, tap to add things</span>`}</div>
-      <div class="shelf-plank"></div>`}
+    ${UI.jarMeters ? `<div class="tiles">${meterTiles(items)}
+        <button class="tile" ${add}><div class="pic" style="background:none;border:2px dashed var(--border)"><div class="ph" style="color:var(--muted)">+</div></div><span class="name muted">Add here</span></button></div>`
+      : `<div class="shelf-body planked">${shelfMinis(items)}<button class="mini add" ${add} aria-label="Add an ingredient to this shelf">+</button></div>`}
   </div>`;
 }
-
-ACT["shelf-toggle"] = el => {
-  const id = +el.dataset.id;
-  UI.openShelves.has(id) ? UI.openShelves.delete(id) : UI.openShelves.add(id);
-  render();
-};
 
 ACT.toggle = el => { UI[el.dataset.key] = !UI[el.dataset.key]; render(); };
 

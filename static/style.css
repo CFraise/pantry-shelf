@@ -197,9 +197,12 @@ body.no-enter .zoom-in { animation: none; }
 .shelf-head .tools { margin-left: auto; display: flex; gap: 2px; }
 .shelf-body { display: flex; align-items: flex-end; gap: 10px; padding: 10px 10px 0; min-height: 92px; overflow: hidden; flex-wrap: wrap; }
 .shelf-plank { height: 14px; background: var(--wood); border-radius: 3px; box-shadow: 0 6px 10px rgba(0,0,0,.5); margin-top: -2px; }
-.shelf.clickable .shelf-body { cursor: pointer; }
-.shelf.collapsed .shelf-body { flex-wrap: nowrap; }
-.shelf-body .mini { width: 70px; height: 70px; flex-shrink: 0; background: var(--tile-bg); border-radius: 8px 8px 2px 2px; padding: 5px;
+/* every row gets its own plank: each item draws one the full width, behind everything */
+.shelf-body.planked { isolation: isolate; row-gap: 26px; padding-bottom: 14px; border-radius: 3px; }
+.shelf-body.planked .mini::after { content: ""; position: absolute; z-index: -1; top: 100%; left: -3000px; right: -3000px; height: 14px; background: var(--wood); }
+.shelf-body .mini.add { background: none; color: var(--muted); font-size: 1.6rem; width: 44px; }
+.shelf-body .mini.add:hover { color: var(--text); }
+.shelf-body .mini { border: 0; width: 70px; height: 70px; flex-shrink: 0; background: var(--tile-bg); border-radius: 8px 8px 2px 2px; padding: 5px;
   border-bottom: 3px solid transparent; }
 .shelf-body .mini img { width: 100%; height: 100%; object-fit: contain; }
 .shelf-body .mini .ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; }
@@ -207,9 +210,7 @@ body.no-enter .zoom-in { animation: none; }
 .shelf-body .mini .warn { position: absolute; top: -6px; right: -7px; background: var(--red); color: #fff; font-size: .72rem;
   font-weight: 700; line-height: 1; border-radius: 10px; padding: 3px 5px; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 .shelf-body .mini.low { border-bottom-color: var(--amber); }
-.shelf-body .more { color: var(--muted); font-size: .85rem; align-self: center; white-space: nowrap; }
 .shelf-body .hint { color: var(--muted); font-size: .85rem; align-self: center; font-style: italic; }
-.shelf-open { padding: 14px 4px 4px; }
 .shelves { display: flex; flex-direction: column; gap: 26px; }
 
 /* bins: cardboard boxes on a pantry shelf */
@@ -558,12 +559,11 @@ svg.jar pattern circle { fill: rgba(0, 0, 0, .22); }
 /* out of flow, so a tall container can't stretch its square tile */
 .v-jar { position: relative; }
 .v-jar > svg.jar { position: absolute; left: 6%; top: 5%; width: 88%; height: 90%; }
-/* on a closed shelf each container is only as wide as itself, so jars sit close together */
-.shelf-body .mini.v-jar > svg.jar { position: static; width: min(70px, calc(67px * var(--jw) / var(--jh))); height: auto; }
-/* name labels: containers are drawn bigger on a closed shelf so the writing is readable */
-.shelf-body .mini.v-labels { height: auto; }
-.shelf-body .mini.v-labels > svg.jar { width: min(120px, calc(112px * var(--jw) / var(--jh))); }
-.jar-label rect { fill: #fbf4df; stroke: rgba(90, 70, 40, .45); stroke-width: .4; }
+/* on a shelf each container is only as wide as itself, so jars sit close together,
+   and big enough to read a name label whether or not labels are on */
+.shelf-body .mini.v-jar { height: auto; }
+.shelf-body .mini.v-jar > svg.jar { position: static; width: min(120px, calc(112px * var(--jw) / var(--jh))); height: auto; }
+.jar-label rect, .jar-label path { stroke-linejoin: round; fill: #fbf4df; stroke: rgba(90, 70, 40, .45); stroke-width: .4; }
 .jar-label text { font-family: "Patrick Hand", cursive; fill: #2a2320; text-anchor: middle; }
 
 /* ⚠ badges open Running low; the invisible ring makes them easier to tap */

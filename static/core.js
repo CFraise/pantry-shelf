@@ -5,10 +5,11 @@ let S = null;                     // snapshot from /api/snapshot
 const IX = { ing: new Map(), loc: new Map(), list: new Map(), recipe: new Map() };
 const UI = {                       // view state that survives re-renders
   editKitchen: false, editArea: false, editPantry: false,
-  openShelves: new Set(), lowSpace: "all", lowLoc: null, recipeCol: 0, recipeSort: "name", recipeRev: false, recipeQ: "",
+  lowSpace: "all", lowLoc: null, recipeCol: 0, recipeSort: "name", recipeRev: false, recipeQ: "",
   allHidden: new Set(), allSort: "category", allDesc: false, allArchived: false,
   shelfSort: (() => { try { return localStorage.getItem("shelfSort") || "az"; } catch (_) { return "az"; } })(),
   jarPhotos: (() => { try { return localStorage.getItem("jarPhotos") === "1"; } catch (_) { return false; } })(),
+  jarMeters: (() => { try { return localStorage.getItem("jarMeters") === "1"; } catch (_) { return false; } })(),
   jarLabels: (() => { try { return localStorage.getItem("jarLabels") === "1"; } catch (_) { return false; } })(),
 };
 

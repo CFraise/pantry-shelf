@@ -26,9 +26,11 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
   ingredients inside. **Edit areas** creates, renames, re-pictures, reorders
   and deletes them.
 - Tapping an area zooms into it. Each **shelf** is drawn as a wooden plank
-  with its name, a subtitle describing what it holds, and a preview of the
-  ingredient pictures sitting on it. Tap a shelf to open it and see
-  everything. **Edit shelves** manages them.
+  with its name, a subtitle describing what it holds, and everything on it
+  standing in its container. Tap an item to open it. **Edit shelves** manages them.
+- **Photos** fills the containers with the ingredient photos, **Labels** adds
+  handwritten names, and **Meters** swaps the shelves for tiles showing each
+  item's name and level. Each device remembers its choice.
 
 ### Pantry: shelves › (optional) bins › ingredients
 - Each shelf is a plank holding **bins** (cardboard boxes that show a 2×2
