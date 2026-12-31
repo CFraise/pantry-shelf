@@ -444,6 +444,7 @@ svg.jar pattern circle { fill: rgba(0, 0, 0, .22); }
 .bit-line { fill: none; stroke: rgba(0, 0, 0, .4); stroke-width: .45; }
 .bit-dark { fill: rgba(0, 0, 0, .4); stroke: none; } .bit-light { fill: rgba(255, 255, 255, .35); stroke: none; }
 .jar-spill .bit, .jar-left .bit { stroke: rgba(255, 255, 255, .3); }
+.pool-shine { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: .7; stroke-linecap: round; }
 .jar-surface { fill: rgba(255, 255, 255, .28); }
 .jar-shine { fill: rgba(255, 255, 255, .22); }
 .jar-thread { stroke: rgba(169, 195, 204, .7); stroke-width: .8; }
@@ -466,6 +467,9 @@ svg.jar pattern circle { fill: rgba(0, 0, 0, .22); }
 .tint-brown .jar-glass { fill: rgba(120, 66, 24, .30); }
 .tint-brown .jar-tint { fill: rgba(96, 58, 28, .38); }
 .tint-brown .jar-edge { stroke: #7a4a22; }
+.tint-dark .jar-glass { fill: rgba(58, 28, 14, .8); }
+.tint-dark .jar-tint { fill: rgba(30, 14, 8, .35); }
+.tint-dark .jar-edge { stroke: #8a5a3a; }
 .clabel { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
 .cpick { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
 .cbtn { display: flex; align-items: flex-end; gap: 6px; padding: 5px 10px 5px 6px; border: 1px solid var(--border);

@@ -7,6 +7,7 @@
 const JARS = {
   "Spice Jar":       { size: "120 ml", w: 30 },
   "Simply Organic": { size: "150 ml", w: 30, note: "150 ml · green lid" },
+  "Vanilla Bottle":  { size: "125 ml", w: 30, note: "125 ml · white cap" },
   "Small Mason Jar": { size: "500 ml", w: 46 },
   "Large Mason Jar": { size: "1 L",    w: 52 },
   // LocknLock flip-top pantry containers (Starfrit): the 7 L end-on, the 5 L side-on.
@@ -45,6 +46,14 @@ const JAR_SHAPES = {
       <path class="jar-lid-green" d="M3.4,33.4 Q3.4,31.6 5.2,31.6 L24.8,31.6 Q26.6,31.6 26.6,33.4 L26.6,38.6 L27.4,41.4 Q27.4,42.6 26.4,42.6 L3.6,42.6 Q2.6,42.6 2.6,41.4 L3.4,38.6 Z" fill="url(#${id}n)"/>
       <g class="jar-ribs">${Array.from({ length: 15 }, (_, i) => `<line x1="${(4.6 + i * 1.486).toFixed(1)}" y1="33.8" x2="${(4.6 + i * 1.486).toFixed(1)}" y2="38"/>`).join("")}</g>
       <line class="jar-lid-glint" x1="3.8" y1="39.7" x2="26.2" y2="39.7"/>`,
+  },
+  // Dark brown extract bottle, ~13.5 cm: narrow neck flaring to a wide base, white ribbed cap.
+  "Vanilla Bottle": {
+    body: "M8,31 L22,31 Q23.8,31 23.8,33 C23.8,39 23,42 23.1,46 C23.4,52 28,68 28.9,77.6 L29.1,95.5 Q29,99 25.6,99 L4.4,99 Q1,99 0.9,95.5 L1.1,77.6 C2,68 6.6,52 6.9,46 C7,42 6.2,39 6.2,33 Q6.2,31 8,31 Z",
+    top: 34, bottom: 98, tint: "dark", labelW: 21, shine: "9,35 L11,35 L10.6,46 L6,76 L3.8,76 L8.6,46 Z", headroom: 17,
+    lidSvg: id => `
+      <rect class="jar-lid" x="7" y="19" width="16" height="11.8" rx="1.2" fill="url(#${id}w)"/>
+      <g class="jar-ridges">${Array.from({ length: 13 }, (_, i) => `<line x1="${8.2 + i * 1.13}" y1="20.4" x2="${8.2 + i * 1.13}" y2="29"/>`).join("")}</g>`,
   },
   "Small Mason Jar": {
     body: "M8,33 L38,33 L38,37 C38,40 43,42 43,48 L43,93 Q43,99 37,99 L9,99 Q3,99 3,93 L3,48 C3,42 8,40 8,37 Z",
@@ -148,7 +157,7 @@ function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title =
     ${photo && img ? `<g clip-path="url(#${id}c)">${photoFill(img, J.w, S, fillY, level)}</g>` : level > 0 ? `<g clip-path="url(#${id}c)">
       <rect class="jar-c" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}"/>
       ${look.solid ? `<rect class="jar-gaps" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}"/>` : ""}
-      <rect class="jar-grain" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}" fill="url(#${id}${look.bits ? "m" : "g"})"/>
+      ${look.wet ? "" : `<rect class="jar-grain" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}" fill="url(#${id}${look.bits ? "m" : "g"})"/>`}
       ${look.solid ? looseRow(look, k, J.w, fillY) : `<rect class="jar-surface" x="0" y="${fillY}" width="${J.w}" height="1.2"/>`}</g>`
       : `<g class="jar-left" clip-path="url(#${id}c)">${leftovers(look, few, J.w, S.bottom)}</g>`}
     ${S.tint ? `<path class="jar-tint" d="${S.body}"/>` : ""}
@@ -176,11 +185,13 @@ const FORMS = {
   stars:  { name: "Star anise", tile: 30, grid: 3, reach: 6.6, draw: () => PETAL + `<circle class="bit-dark" r=".9"/>` },
   sticks: { name: "Sticks", tile: 30, grid: 4, reach: 13, turn: 16, draw: () => `<rect x="-2.4" y="-12" width="4.8" height="24" rx="1.6"/><path class="bit-line" d="M-.4,-11 L-.4,11 M.9,-11 L.9,11"/>` },
 };
+FORMS.liquid = { name: "Liquid", tile: 14, grid: 5, reach: 3.4, turn: 1, draw: () => `<path d="M0,-3.4 C1,-1.6 2.3,-.4 2.3,1.1 A2.3,2.3 0 0 1 -2.3,1.1 C-2.3,-.4 -1,-1.6 0,-3.4 Z"/><ellipse class="bit-light" cx="-.8" cy="1.1" rx=".5" ry=".9"/>` };
 const FILL = "var(--jar-fill, #c8935a)";      // the first colour, which may still be on its way from the photo
 
 // color: "" or "#a,#b…". ``bits``: pieces to scatter; ``solid``: pieces with gaps between, not powder.
 function contentsLook(color, form) {
   const F = FORMS[form] || FORMS[""], colors = [FILL, ...(color || "").split(",").slice(1)];
+  if (F === FORMS.liquid) return { F, colors, wet: true };          // smooth, in the first colour only
   return { F, colors, solid: F !== FORMS[""], bits: F !== FORMS[""] || colors.length > 1 };
 }
 // The same "random" numbers every time, so nothing jumps about between redraws.
@@ -220,14 +231,24 @@ function looseRow({ F, colors }, k, w, y) {
 // Big pieces lie flat and there are fewer of them.
 const lying = (F, rnd) => F.turn || F === FORMS.cloves ? 90 + (rnd() - .5) * 30 : F === FORMS.leaves ? (rnd() - .5) * 24 : rnd() * 360;
 const small = F => Math.min(1, 5 / F.reach);
-function leftovers({ F, colors, solid }, k, w, floor) {
+function leftovers({ F, colors, solid, wet }, k, w, floor) {
+  if (wet) return `<rect class="bit" style="fill:${FILL}" x="-1" y="${floor - 1.8 * k}" width="${w + 2}" height="${1.8 * k + 3}"/>`;
   const rnd = steadyRandom(11), c = i => colors[i % colors.length];
   if (solid) return [.3, .52, .72].map((f, i) => piece(F, c(i), w * f, floor - 2 * k, lying(F, rnd), k * small(F))).join("");
   return [[.3, 3.6, 1.7], [.52, 5.2, 2.7], [.74, 3, 1.4]].map(([f, rx, ry], i) =>
     `<ellipse class="bit" style="fill:${c(i)}" cx="${w * f}" cy="${floor}" rx="${rx * k}" ry="${ry * k}"/>`).join("")
     + [.2, .41, .63, .84].map((f, i) => `<circle class="bit" style="fill:${c(i + 1)}" cx="${w * f}" cy="${floor - 1.2 * k}" r="${.8 * k}"/>`).join("");
 }
-function spill({ F, colors, solid }, k, w, floor) {
+// A flat pool that has run out from under one side, its shine, and two stray drops.
+function pool(k, w, floor) {
+  const p = (x, y) => `${(w + x * k).toFixed(1)},${(floor + y * k).toFixed(1)}`;
+  return `<g class="jar-spill jar-pool" style="fill:${FILL}">
+    <path class="bit" d="M${p(-13, .5)} C${p(-10, -.9)} ${p(-4, -.7)} ${p(-1, -1.3)} C${p(2.5, -2)} ${p(6.5, -1.7)} ${p(8, -.4)} C${p(9.3, .8)} ${p(7, 1.7)} ${p(4, 1.7)} C${p(1.5, 1.7)} ${p(0, 2.5)} ${p(-3.5, 2.3)} C${p(-7, 2.1)} ${p(-14.5, 2)} ${p(-13, .5)} Z"/>
+    <path class="pool-shine" d="M${p(.8, -.6)} C${p(2.8, -1.1)} ${p(5, -1)} ${p(6.2, -.2)}"/>
+    <ellipse class="bit" cx="${-3 * k}" cy="${floor + .3}" rx="${1.3 * k}" ry="${.6 * k}"/><ellipse class="bit" cx="${w * .18}" cy="${floor + 1.2 * k}" rx="${.9 * k}" ry="${.45 * k}"/></g>`;
+}
+function spill({ F, colors, solid, wet }, k, w, floor) {
+  if (wet) return pool(k, w, floor);
   const rnd = steadyRandom(5), c = i => colors[i % colors.length];
   const at = solid ? [[-3, 0], [w + 2.5, 0], [w * .62, .8]] : [[-4.6, 0, .7], [-2, .5, 1.2], [w * .24, 1, .8], [w * .7, 1.1, 1], [w + 1.4, .4, 1.4], [w + 3.9, -.1, .9], [w + 6, .5, .6]];
   return `<g class="jar-spill">${at.map(([x, y, r], i) => solid

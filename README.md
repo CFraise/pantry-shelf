@@ -47,7 +47,7 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
 - **Color**: a container's contents take their color from the photo. If it
   looks off, choose one in **Edit details** or while adding the ingredient; **Auto-detect** goes back to the photo's.
   Add up to 4 colors for a mix (Italian seasoning), and pick what it looks like:
-  powder, flakes, seeds, cloves, leaves, star anise or sticks. An empty container
+  powder, flakes, seeds, cloves, leaves, star anise, sticks or liquid. An empty container
   keeps a few bits inside and spilled around it, so you can still tell what it held.
 - **Purchase history**: every time it was bought, how much, the price, the days
   between purchases, and how often you usually buy it. Ticking it off a grocery
