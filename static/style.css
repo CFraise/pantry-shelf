@@ -95,8 +95,7 @@ header.page p { color: var(--muted); font-size: .85rem; margin-top: 4px; }
 }
 .big-btn .badge { position: absolute; top: 12px; right: 12px; background: var(--red); color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); border-radius: 12px;
   padding: 2px 9px; font-size: .8rem; font-weight: 700; }
-@media (min-width: 760px) { .big-grid { grid-template-columns: repeat(5, 1fr); } .big-btn .label { font-size: 1.05rem; } }
-@media (max-width: 759px) { .big-btn.plan { grid-column: 1 / -1; aspect-ratio: 2.05; } }
+@media (min-width: 760px) { .big-grid { grid-template-columns: repeat(3, 1fr); } }
 
 .quick-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 
@@ -411,6 +410,30 @@ body.no-enter .zoom-in { animation: none; }
 .directions li::before { content: counter(step); flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--surface2);
   color: var(--gold); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: .8rem; }
 .directions li.done { opacity: .45; }
+.sec-head { color: var(--gold); font-size: 1rem; font-weight: 700; margin: 12px 0 4px; }
+.directions li.sec-head { counter-increment: none; font-size: 1rem; margin: 8px 0 -4px; }
+.directions li.sec-head::before { content: none; }
+.sec-head:first-child, .directions li.sec-head:first-child { margin-top: 0; }
+.ask-claude { display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--border); border-radius: 12px; padding: 12px; }
+.ask-claude small { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
+
+/* ── what's for dinner (dinner.js) ── */
+.dinner { display: flex; flex-direction: column; gap: 14px; }
+.ways { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.way { display: flex; gap: 12px; align-items: center; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+.way:hover, .pick-opt:hover { border-color: var(--gold); }
+.way > span:first-child { font-size: 1.9rem; }
+.way small, .pick-opt small { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
+.pick-opts { display: grid; gap: 10px; }
+@media (min-width: 600px) { .pick-opts { grid-template-columns: 1fr 1fr; } }
+.pick-opt { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 15px; text-align: left; font-size: 1.05rem; font-weight: 600; animation: pop .2s; }
+.pick-opt small { font-weight: 400; }
+.pick-opt.any { border-style: dashed; }
+.trail { display: flex; flex-wrap: wrap; gap: 6px; font-size: .82rem; color: var(--muted); }
+.winner { background: var(--surface); border: 1px solid var(--gold); border-radius: 16px; overflow: hidden; animation: pop .25s; }
+.winner .img { aspect-ratio: 16/10; max-height: 330px; width: 100%; background: #2b2b48; display: flex; align-items: center; justify-content: center; font-size: 3.5rem; }
+.winner .img img { width: 100%; height: 100%; object-fit: cover; }
+.winner .body { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
 
 /* ── toasts ── */
 #toasts { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column;

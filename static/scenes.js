@@ -136,7 +136,7 @@ const SCENES = {
     <g transform="rotate(-76 216 80)"><rect x="182" y="73" width="68" height="15" rx="5" fill="#d9a566"/><rect x="184" y="75" width="64" height="3" rx="1.500" fill="#fff" opacity=".3"/><rect x="170" y="77" width="13" height="7" rx="3.500" fill="#a8703a"/><rect x="249" y="77" width="13" height="7" rx="3.500" fill="#a8703a"/></g>`,
 };
 
-// Twice as wide, since it spans the row on phones; the middle 240 has the subject.
+// Drawn twice as wide; only the middle 240 is shown.
 SCENES.plan = () => {
   const food = [
     (x, y) => `<circle cx="${x}" cy="${y}" r="6.500" fill="#fff"/><circle cx="${x}" cy="${y}" r="3" fill="#f9b81f"/>`,
@@ -174,4 +174,23 @@ SCENES.plan = () => {
     <rect x="354" y="104" width="34" height="30" rx="5" fill="#f5c518"/><path d="M388,110 q13,0 11,9 q-1,8 -12,7" stroke="#f5c518" stroke-width="5" fill="none"/><rect x="358" y="107" width="4" height="24" rx="2" fill="#fff" opacity=".4"/>`;
 };
 
-const sceneSvg = k => `<svg class="scene" viewBox="0 0 ${k === "plan" ? 480 : 240} 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[k]()}</svg>`;
+// A covered dish lifting its lid on a question mark.
+SCENES.dinner = () => `
+    <defs><linearGradient id="scTeal" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3fa39b"/><stop offset="1" stop-color="#1f6a68"/></linearGradient>
+      <linearGradient id="scDome" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f4f7f9"/><stop offset=".55" stop-color="#c3ccd3"/><stop offset="1" stop-color="#8e99a3"/></linearGradient>
+      <pattern id="scCheck" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#f3e6d3"/><rect width="12" height="24" fill="#d8443c" opacity=".55"/><rect width="24" height="12" fill="#d8443c" opacity=".55"/></pattern></defs>
+    <rect width="240" height="180" fill="url(#scTeal)"/>
+    <g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".16">${[-64, -40, -16, 16, 40, 64].map(a => `<line x1="120" y1="18" x2="120" y2="-40" transform="rotate(${a} 120 100)"/>`).join("")}</g>
+    <rect y="118" width="240" height="62" fill="url(#scCheck)"/><rect y="118" width="240" height="4" fill="#000" opacity=".12"/>
+    <!-- plate -->
+    <ellipse cx="120" cy="133" rx="84" ry="13" fill="#000" opacity=".22"/><ellipse cx="120" cy="127" rx="82" ry="12" fill="#dfe6ea"/><ellipse cx="120" cy="125" rx="66" ry="8.500" fill="#fff"/>
+    <!-- steam and the question -->
+    <g fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".5"><path d="M84,116 q-8,-9 0,-18 t0,-16"/><path d="M156,116 q8,-9 0,-18 t0,-16"/></g>
+    <path d="M104,84 C103,66 137,64 137,82 C137,94 121,94 121,106" fill="none" stroke="#f5c518" stroke-width="9" stroke-linecap="round"/><circle cx="121" cy="119" r="5.500" fill="#f5c518"/>
+    <!-- lid, tipped up -->
+    <g transform="rotate(-17 120 62) translate(0 -5)"><path d="M62,62 C62,12 178,12 178,62 Z" fill="url(#scDome)"/><path d="M74,54 C77,36 92,27 106,25" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+      <rect x="56" y="60" width="128" height="6" rx="3" fill="#98a3ac"/><circle cx="120" cy="20" r="6.500" fill="#d9a566"/></g>
+    <!-- fork, knife -->
+    <g fill="#e4e8eb"><path d="M20,92 v16 q0,7 5,8 v40 q0,4 3.500,4 t3.500,-4 v-40 q5,-1 5,-8 v-16 h-3 v15 h-3 v-15 h-4 v15 h-3 v-15 Z"/><path d="M209,160 q0,4 3.500,4 t3.500,-4 v-68 q-9,6 -9,28 v10 h2 Z"/></g>`;
+
+const sceneSvg = k => `<svg class="scene" viewBox="${k === "plan" ? 120 : 0} 0 240 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[k]()}</svg>`;

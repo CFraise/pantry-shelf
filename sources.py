@@ -25,6 +25,7 @@ from urllib.parse import urljoin
 
 import requests
 
+import recipe_text
 from db import IMAGE_DIR
 
 UA = "Mozilla/5.0 (compatible; PantryShelf/1.0; self-hosted recipe import)"
@@ -316,6 +317,19 @@ def _minutes(v) -> str:
     return f"{m // 60}h {m % 60}m" if m >= 60 else f"{m} min"
 
 
+def _working_picture(urls: list[str], page: str) -> str:
+    """The first of ``urls`` that is really a picture. Recipe data often names a size that's since been deleted."""
+    def good(u):
+        try:
+            with HTTP.get(u, timeout=10, stream=True, headers={"Referer": page}) as r:
+                return r.ok and "html" not in r.headers.get("Content-Type", "").lower()
+        except requests.RequestException:
+            return False
+
+    urls = list(dict.fromkeys(urljoin(page, u) for u in urls if u))[:3]
+    return next((u for u in urls if good(u)), "")
+
+
 def import_recipe_url(url: str) -> dict:
     from recipe_scrapers import scrape_html
 
@@ -333,17 +347,21 @@ def import_recipe_url(url: str) -> dict:
     ]
     if not ingredients and not directions:
         raise ValueError("Couldn't find a recipe on that page")
+    title, description = _safe(s.title, "Untitled recipe"), _safe(s.description, "")[:1000]
+    keywords = _safe(s.keywords, [])
+    about = f"{description} {' '.join(keywords) if isinstance(keywords, list) else keywords}"
     return {
-        "title": _safe(s.title, "Untitled recipe"),
+        "title": title,
         "source_url": url,
-        "image_url": _safe(s.image, ""),
-        "description": _safe(s.description, "")[:1000],
-        "servings": str(_safe(s.yields, "")),
+        "image_url": _working_picture([_safe(s.image, ""), _page_picture(r.text, r.url)], r.url),
+        "description": description,
+        "categories": recipe_text.guess_categories(title, str(_safe(s.category, "")), about),
+        "servings": re.sub(r"^(\d+) servings?$", r"\1", str(_safe(s.yields, ""))),
         "prep_time": _minutes(_safe(s.prep_time, "")),
         "cook_time": _minutes(_safe(s.cook_time, "")),
         "total_time": _minutes(_safe(s.total_time, "")),
-        "ingredients": [i.strip() for i in ingredients if i and i.strip()],
-        "directions": [d.strip() for d in directions if d and d.strip()],
+        "ingredients": recipe_text.mark_headings(recipe_text.grouped(_safe(s.ingredient_groups, []), ingredients)),
+        "directions": recipe_text.mark_headings(directions, steps=True, known=recipe_text.page_sections(r.text)),
     }
 
 
@@ -377,10 +395,10 @@ def _mealdb_meal(m: dict) -> dict:
         "source_url": m.get("strSource") or f"https://www.themealdb.com/meal/{m.get('idMeal')}",
         "image_url": m.get("strMealThumb") or "",
         "description": " · ".join(x for x in (m.get("strCategory"), m.get("strArea")) if x),
-        "category": m.get("strCategory") or "",
+        "categories": recipe_text.guess_categories(m.get("strMeal") or "", m.get("strCategory") or ""),
         "servings": "", "prep_time": "", "cook_time": "", "total_time": "",
         "ingredients": ings,
-        "directions": steps,
+        "directions": recipe_text.mark_headings(steps, steps=True),
     }
 
 
@@ -563,4 +581,5 @@ def parse_pasted_recipe(text: str, title: str = "") -> dict:
         elif len(l) > 40:
             steps.append(re.sub(r"^(step\s*)?\d+[.):]\s*", "", l, flags=re.I))
     return {"title": title or "Untitled recipe", "source_url": "", "image_url": "",
-            "description": " ".join(intro), **facts, "ingredients": ings, "directions": [s for s in steps if s]}
+            "description": " ".join(intro), **facts, "categories": recipe_text.guess_categories(title, about=" ".join(intro)),
+            "ingredients": recipe_text.mark_headings(ings), "directions": recipe_text.mark_headings(steps, steps=True)}

@@ -16,7 +16,7 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
 - A scrolling banner of ingredient pictures (tap one to open it).
 - **Search** for any ingredient or recipe. Each result shows where it lives
   and how full each spot is. If nothing matches, you can add it from there.
-- Big buttons: **Kitchen**, **Pantry**, **Grocery List**, **Recipes**, **Meal Plan**, with
+- Big buttons: **Kitchen**, **Pantry**, **Grocery List**, **Recipes**, **Meal Plan**, **What's for Dinner?**, with
   warning counts for anything running low.
 - Quick buttons: **+ Add ingredient**, **Running low**, **Put away**, **Duplicates**.
 
@@ -84,6 +84,10 @@ A three-step wizard:
 3. **Where it lives**: kitchen spot, pantry spot, both or neither, each with a
    container, a fill level and (for the pantry) a refill quantity and price.
 
+Two boxes at the end leave a request on the **Claude notes** page: **Claude review
+description** (is the import right, does it read like the others, is the category right)
+and **Claude create container image** (draw one in the same style).
+
 Opening the wizard from inside a shelf or bin pre-selects that spot.
 
 ### Running low
@@ -145,10 +149,16 @@ To log every device out, delete `data/secret_key` and restart the container.
   type one in. Pasted text fills in the servings and times when it finds them. The
   source can be a link, or words like "Grandma" or a cookbook. Imports open in an editor so you can tidy the ingredients and
   directions before saving.
+- An imported recipe comes with its categories already picked, from the site's own
+  category, the title or the description. Change them before saving. If the photo a page
+  names is missing, its link-preview picture is used.
+- **Sections**: a recipe made of several parts keeps its headings ("Earl Grey Buttercream").
+  They aren't numbered or crossed off. They're found when importing, pasting or reading a
+  photo; in the editor, a heading is a line starting with `#`.
 - Some big sites (Allrecipes, Serious Eats, Budget Bytes…) block automated
   imports. For those, copy the recipe in your browser and use **Paste recipe text**.
 - A **recipe book** with 1–5 star ratings, collections (Breakfast, Lunch,
-  Dinner, Dessert, Salad, Appetizer, Snack, Drinks; add or rename your own
+  Dinner, Dessert, Salad, Appetizer, Sides, Snack, Baking, Drinks; add or rename your own
   with ⚙️), filtering, and sorting by name, rating, date added, times made, last made or
   *missing ingredients*, each reversible with ⇅.
 - In a recipe, each ingredient line is coloured by what you have:
@@ -180,6 +190,17 @@ between them and after dinner for snacks or dessert. Tap a spot and type to
 search your recipes, or use what you typed as a placeholder. Tap a planned meal
 to open it, cook it, log it, move it or swap it. ⚠ shows how many of its
 ingredients are low or out, and **Shop for this week** adds those to a list.
+
+### What's for Dinner?
+Picks a recipe, from Dinner or any other collection, leaving out what you made in the
+last two weeks unless you untick that.
+- **Help me choose**: three questions, such as what sounds good, how long you've got, or
+  whether you're going to the store. The choices change each time; 🔀 deals new ones and
+  Back undoes one.
+- **Use what I have**: add ingredients and see the recipes that use some, most or all of them.
+- **Surprise me**: one at random.
+
+Then open it, put it on the meal plan, or ask for something else.
 
 ### Claude notes
 **📝 Claude notes** on the home screen takes a note, up to 6 photos, or both, to go
@@ -290,6 +311,7 @@ auth.py           Koillection-account login; every change needs it
 meals.py          Meal plan and cooking log
 paprika.py        Paprika export importer (background job)
 barcode.py        Reads a barcode from a photo (zxing-cpp) and looks it up
+recipe_text.py    Finds section headings and guesses categories
 photo.py          Reads a recipe out of photos (RapidOCR, in its own process)
 claude_notes.py   Notes and photos for Claude, plus the command that reads them
 db.py             SQLite schema + connection helpers
@@ -310,6 +332,7 @@ static/
   units.js        Scaling and US ↔ metric conversion
   cook.js         Cooking mode, "I made this" log
   plan.js         Weekly meal plan
+  dinner.js       What's for dinner?
   notes.js        Claude notes
   jars.js, scenes.js  Container and home button drawings
 ```

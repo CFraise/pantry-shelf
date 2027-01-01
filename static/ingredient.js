@@ -509,6 +509,7 @@ ACT["add-ing"] = el => addIngredient({ name: el.dataset.name || "", space: el.da
 
 function addIngredient({ name = "", space = null, loc = null } = {}) {
   const st = {
+    claude: new Set(),                           // what to ask Claude to do, see REQUESTS in claude_notes.py
     step: 1, q: name, results: { generic: [], products: [] }, pick: null,
     code: "", codeNote: "",                      // a scanned or typed barcode, and what came of it
     color: "", form: "", img: null, auto: null, reading: null,      // look in containers; auto = the photo's colour
@@ -714,6 +715,8 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     m.el.innerHTML = `<h2>Where does ${esc(st.d.name)} live?</h2>${stepsBar()}
       ${placeBlock("kitchen")}${placeBlock("pantry")}
       <p class="muted" style="font-size:.8rem">Pick one, both, or neither (you can place it later).</p>
+      <div class="ask-claude">${[["review", "Claude review description", "Checks what was imported and its category"], ["container", "Claude create container image", "Draws one for it, working from the picture"]].map(([k, l, t]) =>
+        `<label class="place-toggle"><input type="checkbox" data-claude="${k}" ${st.claude.has(k) ? "checked" : ""}><span>${l}<small>${t}</small></span></label>`).join("")}</div>
       <div class="actions"><button class="btn" data-back>‹ Back</button><button class="btn primary" data-save>✓ Add ${esc(st.d.name)}</button></div>`;
     showLook();
   }
@@ -753,7 +756,7 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     try {
       const image = picker ? await picker.value() : null;
       const stock = ["kitchen", "pantry"].filter(s => st.places[s].on).map(s => ({ space: s, ...st.places[s] }));
-      const ing = await api("POST", "/api/ingredients", { ...st.d, color: st.color, form: st.form, image, stock });
+      const ing = await api("POST", "/api/ingredients", { ...st.d, color: st.color, form: st.form, image, stock, claude: [...st.claude] });
       await refresh();
       closeModal(m);
       toast(`Added ${ing.name}`, { actions: [{ label: "Open", run: () => showIngredient(ing.id) }, { label: "+ Another", run: () => addIngredient({ space, loc }) }] });
@@ -807,6 +810,7 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
   });
   m.el.addEventListener("change", e => {
     if (e.target.matches("[data-scan]")) return scanBarcode(e.target).then(code => { if (code) lookUpCode(code); });
+    if (e.target.dataset.claude) { st.claude[e.target.checked ? "add" : "delete"](e.target.dataset.claude); return; }
     const blk = e.target.closest("[data-space]");
     if (!blk) return;
     const p = st.places[blk.dataset.space];

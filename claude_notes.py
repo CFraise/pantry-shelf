@@ -1,6 +1,7 @@
 """Notes and photos left in the app for Claude to go through later.
 
-They're written on the "Claude notes" page and read from the command line:
+They're written on the "Claude notes" page, or ticked while adding an
+ingredient (see REQUESTS), and read from the command line:
 
     docker exec pantry-shelf python claude_notes.py                    open notes
     docker exec pantry-shelf python claude_notes.py all                finished ones too
@@ -15,6 +16,10 @@ import db
 import sources
 from store import BadRequest, NotFound, _clean
 
+REQUESTS = {        # boxes to tick while adding an ingredient
+    "review": "Review the description of {name}: check what was imported, that it reads like the others, and the category.",
+    "container": "Draw a container for {name} in the style of the others.",
+}
 MAX_PHOTOS = 6
 EDGE = 1800                      # bigger than ingredient pictures, so small print can be read
 
@@ -62,6 +67,24 @@ def create(text: str, photos: list[bytes]) -> dict:
         raise
 
 
+def request_for(c, iid: int, name: str, asks) -> None:
+    """A note for each box ticked while adding ingredient ``iid`` (inside its transaction)."""
+    for k, text in REQUESTS.items():
+        if k in asks:
+            c.execute("INSERT INTO claude_notes (ingredient_id, text, created_at) VALUES (?, ?, ?)", (iid, text.format(name=name), db.now()))
+
+
+def _about(iid: int) -> list[str]:
+    """What's known about a request's ingredient, for the command line."""
+    with db.tx() as c:
+        i = db.row(c.execute("SELECT * FROM ingredients WHERE id = ?", (iid,)))
+        spots = db.rows(c.execute("SELECT space, container, container_qty FROM stock WHERE ingredient_id = ?", (iid,)))
+    out = [f"ingredient {iid}: {i['name']}"] + [f"{k}: {i[k]}" for k in ("brand", "category", "description", "notes", "barcodes", "form", "color") if i[k]]
+    if i["image"]:
+        out.append(f"photo: data/images/{i['image']}")
+    return out + [f"{s['space']}: {' '.join(x for x in (s['container'], s['container_qty']) if x) or 'no container'}" for s in spots]
+
+
 def update(nid: int, body: dict) -> dict:
     with db.tx() as c:
         n = _get(c, nid)
@@ -102,6 +125,8 @@ def _main(args: list[str]) -> int:
         print("  " + (n["text"] or "(no text)").replace("\n", "\n  "))
         for i in n["images"]:
             print(f"  photo: data/images/{i}")
+        for l in _about(n["ingredient_id"]) if n["ingredient_id"] else []:
+            print("    " + l)
         if n["reply"]:
             print("  reply: " + n["reply"])
         print()

@@ -18,6 +18,7 @@ import zipfile
 from datetime import datetime
 
 import db
+import recipe_text
 import sources
 import store
 
@@ -150,6 +151,8 @@ def _one(p: dict, job: dict, seen: set, same: set, cols: dict) -> None:
         if name.lower() not in cols:
             cols[name.lower()] = store.create_collection(name)["id"]
         ids.append(cols[name.lower()])
+    if not ids:                                       # not sorted in Paprika: only into ones that exist
+        ids = [cols[n.lower()] for n in recipe_text.guess_categories(title) if n.lower() in cols]
 
     try:
         created = datetime.fromisoformat(str(p.get("created") or "")).isoformat(timespec="seconds")
@@ -164,7 +167,8 @@ def _one(p: dict, job: dict, seen: set, same: set, cols: dict) -> None:
             "description": str(p.get("description") or ""), "servings": p.get("servings"),
             "prep_time": str(p.get("prep_time") or ""), "cook_time": str(p.get("cook_time") or ""),
             "total_time": str(p.get("total_time") or ""), "rating": p.get("rating") or 0,
-            "ingredients": _lines(p.get("ingredients")), "directions": _lines(p.get("directions")),
+            "ingredients": recipe_text.mark_headings(_lines(p.get("ingredients"))),
+            "directions": recipe_text.mark_headings(_lines(p.get("directions")), steps=True),
             "notes": "\n\n".join(n for n in notes if n), "collections": ids,
         }, created_at=created, import_uid=uid)
     except Exception:

@@ -20,6 +20,7 @@ import subprocess
 import sys
 import threading
 
+import recipe_text
 import sources
 
 MAX_PHOTOS = 6
@@ -342,10 +343,13 @@ def build_draft(pages: list) -> dict:
             check.append(f"“{fixed}” was read as “{line}”" if fixed != line else f"“{line}”")
     check += [f"“{r['text']}” was hard to read" for r in rows if r["score"] < .8]
     directions = [_STEP.sub("", p) if _step_no(p) else p for p in _paragraphs(parts["dir"])]
+    ingredients = recipe_text.mark_headings(ingredients)
+    directions = recipe_text.mark_headings(directions, steps=True)
     if not ingredients and not directions:
         raise ValueError(UNREADABLE)
     return {"title": title or "Untitled recipe", "source_url": "", "image_url": "",
             "description": " ".join(_paragraphs(intro)), **facts, "ingredients": ingredients, "directions": directions,
+            "categories": recipe_text.guess_categories(title, about=" ".join(_paragraphs(intro))),
             "notes": "\n".join(_paragraphs(parts["note"])), "check": check[:12]}
 
 

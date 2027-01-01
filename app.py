@@ -303,6 +303,11 @@ def putaway_delete(pid):
 
 # ── recipes ───────────────────────────────────────────────────────────────────
 
+@app.get("/api/recipes/lines")
+def recipe_lines():
+    return jsonify(store.recipe_lines())
+
+
 @app.get("/api/recipes/<int:rid>")
 def recipe_get(rid):
     return jsonify(store.get_recipe(rid))

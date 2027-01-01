@@ -497,6 +497,8 @@ route(/^\/$/, () => {
       <span class="cap"><span class="label">Recipes</span><br><span class="sub">${plural(S.recipes.length, "recipe")}</span></span></button>
     <button class="big-btn plan" data-go="#/plan">${sceneSvg("plan")}
       <span class="cap"><span class="label">Meal Plan</span><br><span class="sub">${S.plan.tonight.length ? `Tonight: ${esc(S.plan.tonight.join(", "))}` : S.plan.week ? `${plural(S.plan.week, "meal")} this week` : "Nothing planned yet"}</span></span></button>
+    <button class="big-btn dinner" data-go="#/dinner">${sceneSvg("dinner")}
+      <span class="cap"><span class="label">What's for Dinner?</span><br><span class="sub">Help me decide</span></span></button>
   </div>
   <div class="quick-row">
     <button class="btn primary" data-act="add-ing">+ Add ingredient</button>

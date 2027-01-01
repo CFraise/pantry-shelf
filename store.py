@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 import barcode
 import db
 import koi_mirror
+import recipe_text
 import sources
 
 SPACE_LABEL = {"kitchen": "Kitchen", "pantry": "Pantry"}
@@ -141,7 +142,7 @@ def snapshot() -> dict:
         putaway = db.rows(c.execute("SELECT * FROM putaway ORDER BY created_at"))
         collections = db.rows(c.execute("SELECT * FROM recipe_collections ORDER BY position, name"))
         recipes = db.rows(c.execute(
-            "SELECT id, title, image, rating, total_time, servings, ingredients, links, created_at "
+            "SELECT id, title, image, rating, prep_time, cook_time, total_time, servings, ingredients, links, created_at "
             "FROM recipes ORDER BY title COLLATE NOCASE"))
         rlinks = db.rows(c.execute("SELECT * FROM recipe_collection_links"))
         made = {r[0]: (r[1], r[2]) for r in c.execute(
@@ -298,6 +299,7 @@ def create_ingredient(body: dict) -> dict:
         iid = cur.lastrowid
         for s in body.get("stock") or []:
             _insert_stock(c, iid, s)
+        claude_notes.request_for(c, iid, name, body.get("claude") or [])
     koi_mirror.push(iid)
     return get_ingredient(iid)
 
@@ -475,7 +477,7 @@ def merge_ingredients(keep_id: int, other_id: int) -> dict:
         other = db.row(c.execute("SELECT * FROM ingredients WHERE id = ?", (other_id,)))
         if not keep or not other:
             raise NotFound("ingredient not found")
-        for t in ("stock", "purchases", "grocery_items", "putaway"):
+        for t in ("stock", "purchases", "grocery_items", "putaway", "claude_notes"):
             c.execute(f"UPDATE {t} SET ingredient_id = ? WHERE ingredient_id = ?", (keep_id, other_id))
         for r in db.rows(c.execute("SELECT id, links FROM recipes")):
             links = db.jload(r["links"], {})
@@ -708,7 +710,9 @@ def _recipe_line_ids(r: dict, ings: list[dict]) -> list[int | None]:
     out = []
     cache = _match_cache(tuple((i["id"], i["name"]) for i in ings))
     for i, line in enumerate(lines):
-        if str(i) in links:
+        if recipe_text.is_heading(line):
+            out.append(None)
+        elif str(i) in links:
             out.append(links[str(i)] or None)
         else:
             if line not in cache:
@@ -722,10 +726,17 @@ RECIPE_FIELDS = {
     "description": _clean, "servings": lambda v: _clean(str(v or "")), "prep_time": _clean,
     "cook_time": _clean, "total_time": _clean, "notes": _clean,
     "rating": lambda v: max(0, min(5, int(v or 0))),
-    "ingredients": lambda v: json.dumps([str(x).strip() for x in v if str(x).strip()]),
-    "directions": lambda v: json.dumps([str(x).strip() for x in v if str(x).strip()]),
+    "ingredients": lambda v: json.dumps([l for x in v if (l := recipe_text.clean_line(x))]),
+    "directions": lambda v: json.dumps([l for x in v if (l := recipe_text.clean_line(x))]),
     "links": lambda v: json.dumps({str(k): (int(x) if x else 0) for k, x in (v or {}).items()}),
 }
+
+
+def recipe_lines() -> dict:
+    """{recipe id: its ingredient lines}, for choosing dinner by what's in it."""
+    with db.tx() as c:
+        rs = db.rows(c.execute("SELECT id, ingredients FROM recipes"))
+    return {r["id"]: [l for l in db.jload(r["ingredients"], []) if not recipe_text.is_heading(l)] for r in rs}
 
 
 def get_recipe(rid: int) -> dict:
@@ -811,4 +822,5 @@ def delete_collection(cid: int) -> None:
         c.execute("DELETE FROM recipe_collections WHERE id = ?", (cid,))
 
 
-import meals  # noqa: E402 - needs BadRequest / NotFound above
+import claude_notes  # noqa: E402 - these need BadRequest / NotFound above
+import meals  # noqa: E402

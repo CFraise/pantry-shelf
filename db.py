@@ -21,7 +21,7 @@ IMAGE_DIR = os.path.join(DATA_DIR, "images")
 LEVEL_MAX = 10          # stock levels run 0 (empty) .. 10 (full)
 
 DEFAULT_RECIPE_COLLECTIONS = [
-    "Breakfast", "Lunch", "Dinner", "Dessert", "Salad", "Appetizer", "Snack", "Drinks",
+    "Breakfast", "Lunch", "Dinner", "Dessert", "Salad", "Appetizer", "Sides", "Snack", "Baking", "Drinks",
 ]
 
 SCHEMA = """
@@ -125,8 +125,8 @@ CREATE TABLE IF NOT EXISTS recipes (
     prep_time    TEXT NOT NULL DEFAULT '',
     cook_time    TEXT NOT NULL DEFAULT '',
     total_time   TEXT NOT NULL DEFAULT '',
-    ingredients  TEXT NOT NULL DEFAULT '[]',   -- JSON list of ingredient lines
-    directions   TEXT NOT NULL DEFAULT '[]',   -- JSON list of steps
+    ingredients  TEXT NOT NULL DEFAULT '[]',   -- JSON list of ingredient lines; "# …" is a section heading (see recipe_text.py)
+    directions   TEXT NOT NULL DEFAULT '[]',   -- JSON list of steps, with headings the same way
     links        TEXT NOT NULL DEFAULT '{}',   -- JSON {line index: ingredient id, or 0 = "not tracked"}
     notes        TEXT NOT NULL DEFAULT '',
     rating       INTEGER NOT NULL DEFAULT 0,
@@ -179,9 +179,11 @@ CREATE TABLE IF NOT EXISTS cooks (
     created_at  TEXT NOT NULL
 );
 
--- Photos and notes left for Claude, see claude_notes.py.
+-- Photos and notes left for Claude, see claude_notes.py. One with an ingredient
+-- is a request ticked while adding it.
 CREATE TABLE IF NOT EXISTS claude_notes (
     id          INTEGER PRIMARY KEY,
+    ingredient_id  INTEGER REFERENCES ingredients(id) ON DELETE CASCADE,
     text        TEXT NOT NULL DEFAULT '',
     images      TEXT NOT NULL DEFAULT '[]',      -- JSON list of file names in images/
     reply       TEXT NOT NULL DEFAULT '',        -- what was done about it
@@ -246,6 +248,8 @@ def init() -> None:
                 c.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
         if "packs" not in {r["name"] for r in c.execute("PRAGMA table_info(stock)")}:
             c.execute("ALTER TABLE stock ADD COLUMN packs INTEGER")
+        if "ingredient_id" not in {r["name"] for r in c.execute("PRAGMA table_info(claude_notes)")}:
+            c.execute("ALTER TABLE claude_notes ADD COLUMN ingredient_id INTEGER REFERENCES ingredients(id) ON DELETE CASCADE")
         if not c.execute("SELECT 1 FROM recipe_collections LIMIT 1").fetchone():
             c.executemany(
                 "INSERT INTO recipe_collections (name, position) VALUES (?, ?)",

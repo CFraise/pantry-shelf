@@ -23,6 +23,7 @@ function noteCard(n) {
   return `<div class="card note ${n.done_at ? "done" : ""}">
     ${n.images.length ? `<div class="photo-pages">${n.images.map((i, k) => `<a class="photo-page" href="${imgSrc(i)}" target="_blank"><img src="${imgSrc(i)}" alt="Photo ${k + 1}" loading="lazy"></a>`).join("")}</div>` : ""}
     ${n.text ? `<p class="note-text">${esc(n.text)}</p>` : ""}
+    ${IX.ing.has(n.ingredient_id) ? `<button class="btn small" data-act="ing" data-id="${n.ingredient_id}" style="align-self:flex-start">Open ${esc(IX.ing.get(n.ingredient_id).name)}</button>` : ""}
     ${n.reply ? `<p class="note-text note-reply"><b>Claude:</b> ${esc(n.reply)}</p>` : ""}
     <div class="note-foot"><small class="muted">#${n.id} · ${fmtDate(n.created_at)}</small>
       <button class="btn small" data-act="note-edit" data-id="${n.id}">✏️ Edit</button>

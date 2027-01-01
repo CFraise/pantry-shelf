@@ -3,6 +3,8 @@
 
 const RCACHE = new Map();          // recipe id -> full recipe (lines, directions)
 const RSEL = new Map();
+// A line that names a section ("# Earl Grey Buttercream") rather than a step or an ingredient.
+const isHead = l => l.startsWith("# ");
 const RFETCHED = new Set();            // recipe id -> Set of selected line indexes
 
 // Status of one recipe line given its matched ingredient id.
@@ -60,6 +62,7 @@ route(/^\/recipes$/, () => {
     if (i) i.oninput = () => { UI.recipeQ = i.value; const pos = i.selectionStart; render(); const j = $("#rq"); j.focus(); j.setSelectionRange(pos, pos); };
   };
   return `<div class="toolbar">${backBtn("#/", "‹ Home")}<span class="spacer"></span>
+    <button class="btn" data-go="#/dinner">🍲 What's for dinner?</button>
     <button class="btn" data-go="#/cooked">🍽️ History</button>
     <button class="btn primary" data-act="recipe-add">+ Add recipe</button></div>
   <header class="page"><h1>📖 Recipes</h1><p>Your recipe book</p></header>
@@ -161,6 +164,7 @@ route(/^\/recipes\/(\d+)$/, (p, idStr) => {
   const sel = RSEL.get(id) || new Set();
   RSEL.set(id, sel);
   const lines = r.ingredients.map((text, i) => {
+    if (isHead(text)) return `<h3 class="sec-head">${esc(text.slice(2))}</h3>`;
     const s = lineStatus(summary.line_ids[i] ?? r.line_ids[i]);
     return `<label class="ing-line ${s.cls}"><input type="checkbox" data-line="${i}" ${sel.has(i) ? "checked" : ""}>
       <span class="txt">${amountHtml(text, id)}<span class="st">${esc(s.label)}</span></span>
@@ -168,7 +172,7 @@ route(/^\/recipes\/(\d+)$/, (p, idStr) => {
   }).join("");
   window.afterRender = () => {
     $$("[data-line]").forEach(cb => cb.onchange = () => { cb.checked ? sel.add(+cb.dataset.line) : sel.delete(+cb.dataset.line); render(); });
-    $$(".directions li").forEach((li, i) => li.onclick = e => { if (e.target.closest(".unit-pick")) return; const s = cookState(id); s.steps = flip(s.steps, i); saveCook(id, s); render(); });
+    $$(".directions li").forEach((li, i) => li.onclick = e => { if (isHead(r.directions[i]) || e.target.closest(".unit-pick")) return; const s = cookState(id); s.steps = flip(s.steps, i); saveCook(id, s); render(); });
   };
   return `<div class="toolbar">${backBtn("#/recipes", "‹ Recipes")}<span class="spacer"></span>
     <button class="btn small" data-act="recipe-edit" data-id="${id}">✏️ Edit</button>
@@ -196,7 +200,7 @@ route(/^\/recipes\/(\d+)$/, (p, idStr) => {
         <button class="btn small blue" data-act="rsel-add" ${sel.size ? "" : "disabled"}>🛒 Add ${sel.size || ""} to list</button></div>
       ${lines || `<p class="muted">No ingredients listed.</p>`}</div>
     <div><div class="section-title"><h2>Directions</h2><span class="sub">tap a step to cross it off</span></div>
-      <ol class="directions" style="margin-top:10px">${r.directions.map((d, i) => `<li class="${st.steps.includes(i) ? "done" : ""}"><span>${amountHtml(d, id, true)}</span></li>`).join("")}</ol>
+      <ol class="directions" style="margin-top:10px">${r.directions.map((d, i) => isHead(d) ? `<li class="sec-head">${esc(d.slice(2))}</li>` : `<li class="${st.steps.includes(i) ? "done" : ""}"><span>${amountHtml(d, id, true)}</span></li>`).join("")}</ol>
       ${r.notes ? `<div class="section-title" style="margin-top:16px"><h2>Notes</h2></div><p style="white-space:pre-wrap;line-height:1.5;margin-top:8px">${esc(r.notes)}</p>` : ""}
       <div id="made-log" style="margin-top:18px">${madeSection(id)}</div></div>
   </div>`;
@@ -445,9 +449,8 @@ function browseRecipes() {
     const c = e.target.closest("[data-i]");
     if (!c) return;
     const d = results[+c.dataset.i];
-    const col = S.recipe_collections.find(x => x.name.toLowerCase() === (d.category || "").toLowerCase());
     closeModal(m);
-    recipeEditor({ ...d, collections: col ? [col.id] : [] });
+    recipeEditor(d);
   });
   setTimeout(() => $("input", m.el).focus(), 50);
 }
@@ -455,6 +458,9 @@ function browseRecipes() {
 // ── editor (new, imported draft, or existing) ───────────────────────────────
 function recipeEditor(r) {
   const isNew = !r.id;
+  // An import comes with guesses at where it belongs.
+  const guessed = isNew ? S.recipe_collections.filter(c => r.categories?.includes(c.name)).map(c => c.id) : [];
+  const cols = new Set([...(r.collections || []), ...guessed]);
   const m = openModal(`<h2>${isNew ? (r.title ? "Check the import" : "New recipe") : "Edit recipe"}</h2>
     ${r.photos ? `<div class="photo-check"><div class="photo-pages">${r.photos.map((u, i) => `<a href="${u}" target="_blank" class="photo-page"><img src="${u}" alt="Page ${i + 1}"></a>`).join("")}</div>
       <p>Compare this with your photo, amounts especially. Tap a photo to enlarge it.</p>
@@ -465,12 +471,13 @@ function recipeEditor(r) {
       <label class="field">Prep<input name="prep_time" value="${esc(r.prep_time || "")}"></label>
       <label class="field">Cook<input name="cook_time" value="${esc(r.cook_time || "")}"></label></div>
     <label class="field">Description<textarea name="description" rows="2">${esc(r.description || "")}</textarea></label>
+    <p class="muted" style="font-size:.8rem;margin-bottom:-6px">Start a line with # for a section heading, like “# For the sauce”.</p>
     <label class="field">Ingredients (one per line)<textarea name="ingredients" rows="10">${esc((r.ingredients || []).join("\n"))}</textarea></label>
     <label class="field">Directions (one step per line)<textarea name="directions" rows="10">${esc((r.directions || []).join("\n"))}</textarea></label>
     <label class="field">Notes<textarea name="notes" rows="3" placeholder="Your tweaks, e.g. half the sugar">${esc(r.notes || "")}</textarea></label>
     <label class="field">Source<input name="source_url" placeholder="A link, a cookbook, or whose recipe it is" value="${esc(r.source_url || "")}"></label>
-    <div><div class="field" style="margin-bottom:6px">Collections</div><div class="chips" id="ecols">${S.recipe_collections.map(c =>
-      `<button class="chip ${(r.collections || []).includes(c.id) ? "on" : ""}" data-col="${c.id}">${esc(c.name)}</button>`).join("")}</div></div>
+    <div><div class="field" style="margin-bottom:6px">Collections${guessed.length ? ` <span style="text-transform:none;letter-spacing:0">· a guess from the recipe, tap to change</span>` : ""}</div><div class="chips" id="ecols">${S.recipe_collections.map(c =>
+      `<button class="chip ${cols.has(c.id) ? "on" : ""}" data-col="${c.id}">${esc(c.name)}</button>`).join("")}</div></div>
     <div><div class="field" style="margin-bottom:6px">Picture</div><div id="epic"></div></div>
     <div class="actions"><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>${isNew ? "Save to recipe book" : "Save"}</button></div>`,
     { wide: true, onClose: () => (r.photos || []).forEach(u => URL.revokeObjectURL(u)) });

@@ -106,8 +106,9 @@ route(/^\/recipes\/(\d+)\/cook$/, (p, idStr) => {
   const id = +idStr, r = recipeFor(id);
   if (r === null) return `<div class="empty-note">That recipe is gone. ${backBtn("#/recipes")}</div>`;
   if (!r) return `<div class="spinner"></div>`;
-  const s = cookState(id), next = r.directions.findIndex((_, i) => !s.steps.includes(i));
-  const done = r.directions.filter((_, i) => s.steps.includes(i)).length, n = r.directions.length;
+  const s = cookState(id), next = r.directions.findIndex((t, i) => !isHead(t) && !s.steps.includes(i));
+  const steps = r.directions.map((_, i) => i).filter(i => !isHead(r.directions[i]));
+  const done = steps.filter(i => s.steps.includes(i)).length, n = steps.length;
   window.afterRender = keepAwake;
   return `<div class="cook">
   <div class="toolbar">${backBtn(`#/recipes/${id}`, "‹ Recipe")}<span class="spacer"></span><span class="awake" id="awake"></span>
@@ -116,11 +117,11 @@ route(/^\/recipes\/(\d+)\/cook$/, (p, idStr) => {
   ${scaleControls(id, r.servings)}
   ${n ? `<div class="progress"><i style="width:${done / n * 100}%;background:var(--green)"></i></div>` : ""}
   <div class="cook-cols">
-    <section><h2>Ingredients</h2>${r.ingredients.map((t, i) => `<div role="button" tabindex="0" class="cook-ing ${s.ings.includes(i) ? "done" : ""}" data-act="cook-ing" data-id="${id}" data-i="${i}">
+    <section><h2>Ingredients</h2>${r.ingredients.map((t, i) => isHead(t) ? `<h3 class="sec-head">${esc(t.slice(2))}</h3>` : `<div role="button" tabindex="0" class="cook-ing ${s.ings.includes(i) ? "done" : ""}" data-act="cook-ing" data-id="${id}" data-i="${i}">
       <span class="tick">✓</span><span>${amountHtml(t, id)}</span></div>`).join("") || `<p class="muted">No ingredients listed.</p>`}</section>
     <section><h2>Steps</h2>${s.scale !== 1 ? `<p class="muted" style="font-size:.85rem;margin-bottom:8px">Amounts written inside the steps aren't scaled. Go by the ingredients list.</p>` : ""}
-      ${r.directions.map((t, i) => `<div role="button" tabindex="0" class="cook-step ${s.steps.includes(i) ? "done" : ""} ${i === next ? "next" : ""}" data-act="cook-step" data-id="${id}" data-i="${i}">
-      <span class="num">${s.steps.includes(i) ? "✓" : i + 1}</span><span>${amountHtml(t, id, true)}</span></div>`).join("") || `<p class="muted">No steps listed.</p>`}
+      ${r.directions.map((t, i) => isHead(t) ? `<h3 class="sec-head">${esc(t.slice(2))}</h3>` : `<div role="button" tabindex="0" class="cook-step ${s.steps.includes(i) ? "done" : ""} ${i === next ? "next" : ""}" data-act="cook-step" data-id="${id}" data-i="${i}">
+      <span class="num">${s.steps.includes(i) ? "✓" : steps.indexOf(i) + 1}</span><span>${amountHtml(t, id, true)}</span></div>`).join("") || `<p class="muted">No steps listed.</p>`}
       ${r.notes ? `<div class="card" style="white-space:pre-wrap;line-height:1.5"><b>Notes</b>\n${esc(r.notes)}</div>` : ""}
       <button class="btn ${n && done === n ? "primary" : ""} made-btn" data-act="made" data-id="${id}">🍽️ I made this</button></section>
   </div></div>`;
