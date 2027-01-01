@@ -555,12 +555,18 @@ function jarLabel(kind, text) {
 // with Photos on, the ingredient's photo. Labels adds the names; Meters swaps
 // the shelves for tiles with the name and level. All remembered per device.
 
+// Store packaging with a ``label`` has that name printed on it, so it needs no
+// handwritten one unless it has been reused for something else.
+const squash = s => s.toLowerCase().replace(/[^a-z]/g, "");
+const namePrinted = (ing, kind) => !!(JARS[kind].pack && JARS[kind].label)
+  && [ing.name, ing.label_name || ""].some(n => squash(n).includes(squash(JARS[kind].label)));
+
 // {cls, html} for one item. ``shelf``: it stands on a shelf, the only place
 // name labels are drawn (tiles have the name underneath). Items without a
 // preset container keep their photo.
 function stockVisual(ing, st, { shelf = false } = {}) {
   if (!JARS[st.container]) return { cls: "", html: pic(ing) };
-  const labels = shelf && UI.jarLabels;
+  const labels = shelf && UI.jarLabels && !namePrinted(ing, st.container);
   return {
     cls: "v-jar",
     html: jarSvg(st.container, { level: st.level, img: ing.image, color: ing.color, form: ing.form, packs: st.packs, title: `${ing.name} · ${st.container} · ${stText(st)}`,

@@ -29,7 +29,8 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
   with its name, a subtitle describing what it holds, and everything on it
   standing in its container. Tap an item to open it. **Edit shelves** manages them.
 - **Photos** fills the containers with the ingredient photos, **Labels** adds
-  handwritten names, and **Meters** swaps the shelves for tiles showing each
+  handwritten names (except on store packaging that already has the name
+  printed on it), and **Meters** swaps the shelves for tiles showing each
   item's name and level. Each device remembers its choice.
 
 ### Pantry: shelves › (optional) bins › ingredients
