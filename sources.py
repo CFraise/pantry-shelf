@@ -19,6 +19,7 @@ import os
 import re
 import threading
 import time
+import unicodedata
 import uuid
 from difflib import SequenceMatcher
 from urllib.parse import urljoin
@@ -422,16 +423,37 @@ _SAME = [(re.compile(rf"\b(?:{a})\b"), b) for a, b in (
     (r"cornstarch|corn flour|cornflour", "corn starch"), (r"corn meal", "cornmeal"), (r"soya sauce", "soy sauce"),
     (r"(?:powdered|confectioners?|confectioner s) sugar", "icing sugar"), (r"dried (?:sweetened )?cranberries", "craisins"),
     (r"cinnamon sticks?", "cinnamonstick"), (r"oatmeal", "oats"), (r"red beans", "red kidney beans"), (r"popping corn", "popcorn kernels"),
+    (r"all spice", "allspice"), (r"cayenne pepper", "cayenne"), (r"bay leaf", "bay leaves"), (r"yoghurt", "yogurt"),
+    (r"ground cloves?", "groundcloves"), (r"bicarbonate of soda|bicarb(?:onate)? soda", "baking soda"),
+    (r"chill?i(?:es)? powder|chile powder", "chili powder"), (r"(?:dry|dried|powdered) mustard|mustard powder", "ground mustard"),
+    (r"(?:dijon|yellow|prepared|whole ?grain|grainy|honey|english) mustard", "tablemustard"),       # from a jar, not the spice
+    (r"(?:ground|powdered|dried) ginger", "ginger powder"), (r"granulated garlic|garlic granules", "garlic powder"),
+    (r"(?:ground|cracked) pepper", "black pepper"), (r"(?:desiccated|flaked) coconut|coconut flakes", "shredded coconut"),
+    (r"(?:crushed |dried )*(?:red )?(?:chill?i|chile) flakes|crushed red pepper(?: flakes)?", "red pepper flakes"),
     (r"panko bread ?crumbs", "panko"), (r"\b(coconut|almond|oat|soy|rice|cashew|condensed|evaporated) milk", r"\1milk"), (r"non ?stick (?:cooking )?spray", "cooking spray"))]
+# Close enough to cook with. Tried in order, and only when nothing matches a line as
+# written, so a real Chicken Stock or Vegetable Oil would be picked over these.
+_STANDINS = [(re.compile(rf"\b(?:{a})\b"), b) for a, b in (
+    (r"stock|broth", "bouillon"), (r"veggie (?:stock|broth|bouillon)", "vegetable bouillon"),
+    (r"(?:vegetable|neutral|flavou?rless|cooking|frying) oil", "canola oil"), (r"olive oil|extra virgin oil", "extra virgin olive oil"),
+    (r"vanilla(?! (?:extract|beans?|pods?|sugar|paste|ice|pudding|yogurt|wafers?|protein|vodka))", "vanilla extract"),
+    (r"white rice|long grain rice", "jasmine rice"), (r"cocoa", "cacao"), (r"bread ?crumbs", "panko"),
+    (r"creole seasoning", "cajun seasoning"), (r"marjoram", "marjoram leaves"), (r"kidney beans", "red kidney beans"),
+    (r"lentils", "red lentils"), (r"plain yogurt|natural yogurt", "greek yogurt"), (r"sliced almonds|flaked almonds", "slivered almonds"),
+    (r"corn syrup", "white corn syrup"), (r"(?:shaoxing|chinese|rice)(?: cooking| rice)* wine(?! vinegar)", "rice cooking wine"),
+    (r"black vinegar", "chinkiang black vinegar"), (r"sultanas", "raisins"))]
 _BECOMES = r"(?:butter|oil|milk|snap|sauce|vinegar|flour|paste|cereal|cookies?|free|substitute|water)"
 
 
 def _norm(s: str) -> str:
-    s = s.lower()
+    s = unicodedata.normalize("NFKD", s.lower())           # "filé" is "file"
+    s = "".join(ch for ch in s if not unicodedata.combining(ch))
     s = re.sub(r"\(.*?\)", " ", s)
     s = re.sub(r"\s+", " ", re.sub(r"[^a-z\s]", " ", s)).strip()
     for other, ours in _SAME:
         s = other.sub(ours, s)
+    if "garlic" not in s:                     # the spice: "clove" is otherwise an amount of garlic
+        s = re.sub(r"\bcloves?\b", "wholecloves", s)
     return s
 
 
@@ -463,7 +485,18 @@ def _core(words) -> frozenset:
 
 def match_line(line: str, ingredients: list[dict]) -> int | None:
     """Best ingredient id for a recipe line ("2 cups all-purpose flour"), or
-    None. An ingredient matches when all its (singularised) name words appear
+    None. Failing that, the best for something close enough (see _STANDINS)."""
+    best = _match(line, ingredients)
+    if best is None:
+        text = _norm(line)
+        for other, ours in _STANDINS:
+            if other.search(text) and (best := _match(other.sub(ours, text), ingredients)) is not None:
+                break
+    return best
+
+
+def _match(line: str, ingredients: list[dict]) -> int | None:
+    """The best match for the line as written. An ingredient matches when all its (singularised) name words appear
     in the line; the longest such name wins, so "brown sugar" beats "sugar"."""
     line_words = set(_words(line))
     if not line_words:
