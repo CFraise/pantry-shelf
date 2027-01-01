@@ -48,6 +48,9 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
   a level. A spice can have its jar in the drawer and refills in the pantry. Taking one offers
   to mark the jar full, and taking the last offers to add it to a grocery list; it's
   also under **Running low** at zero.
+- **Containers** are picked from groups: spice jars and mills, mason and glass jars,
+  pantry bins, oil and squeeze bottles, and store packaging.
+- Salt and pepper always stand side by side, whatever the shelf's sort order.
 - **Store packaging**: tub, bag, box, can and bottle containers take their color from the
   photo, with a strip down the side showing how full they are.
 - **Add to grocery list**, **Archive**, **Edit details** (name, label name, brand, category, barcodes,
@@ -55,7 +58,7 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
 - **Color**: a container's contents take their color from the photo. If it
   looks off, choose one in **Edit details** or while adding the ingredient; **Auto-detect** goes back to the photo's.
   Add up to 4 colors for a mix (Italian seasoning), and pick what it looks like:
-  powder, flakes, seeds, cloves, leaves, star anise, sticks or liquid. An empty container
+  one of 27 looks, in groups: powders and liquids, herbs and spices, grains and beans, nuts and sweets. An empty container
   keeps a few bits inside and spilled around it, so you can still tell what it held.
 - **Purchase history**: every time it was bought, how much, the price, the days
   between purchases, and how often you usually buy it. Ticking it off a grocery
@@ -158,7 +161,8 @@ To log every device out, delete `data/secret_key` and restart the container.
 - Some big sites (Allrecipes, Serious Eats, Budget Bytes…) block automated
   imports. For those, copy the recipe in your browser and use **Paste recipe text**.
 - A **recipe book** with 1–5 star ratings, collections (Breakfast, Lunch,
-  Dinner, Dessert, Salad, Appetizer, Sides, Snack, Baking, Drinks; add or rename your own
+  Dinner, Dessert, Salad, Appetizer, Sides, Snack, Baking, Drinks, Component (things
+  to cook with: broth, a spice mix, simple syrup); add or rename your own
   with ⚙️), filtering, and sorting by name, rating, date added, times made, last made or
   *missing ingredients*, each reversible with ⇅.
 - In a recipe, each ingredient line is coloured by what you have:

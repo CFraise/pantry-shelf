@@ -404,7 +404,7 @@ def _mealdb_meal(m: dict) -> dict:
 
 # ── matching recipe lines to ingredients ──────────────────────────────────────
 
-_UNITS = r"(cups?|c\.|tbsps?|tablespoons?|tsps?|teaspoons?|g|grams?|kg|ml|l|litres?|liters?|oz|ounces?|lbs?|pounds?|" \
+_UNITS = r"(cups?|c|tbsps?|tablespoons?|tsps?|teaspoons?|g|grams?|kg|ml|l|litres?|liters?|oz|ounces?|lbs?|pounds?|" \
          r"pinch(es)?|dash(es)?|cloves?|cans?|tins?|packages?|pkgs?|sticks?|slices?|bunch(es)?|handfuls?|sprigs?|" \
          r"large|medium|small|whole|fresh|freshly|chopped|minced|diced|sliced|ground|to|taste|serve|serving|garnish|for|optional|of|and|or|a|an|the)"
 
@@ -416,11 +416,23 @@ _GENERIC = {"plain", "all", "purpose", "white", "granulated", "caster", "extra",
             "dried", "dry", "black", "large", "free", "range", "baking"}
 
 
+# Two names for one thing, and things that only start with an ingredient's name
+# ("peanut butter" isn't peanuts, "sugar snap peas" aren't sugar).
+_SAME = [(re.compile(rf"\b(?:{a})\b"), b) for a, b in (
+    (r"cornstarch|corn flour|cornflour", "corn starch"), (r"corn meal", "cornmeal"), (r"soya sauce", "soy sauce"),
+    (r"(?:powdered|confectioners?|confectioner s) sugar", "icing sugar"), (r"dried (?:sweetened )?cranberries", "craisins"),
+    (r"cinnamon sticks?", "cinnamonstick"), (r"oatmeal", "oats"), (r"red beans", "red kidney beans"), (r"popping corn", "popcorn kernels"),
+    (r"panko bread ?crumbs", "panko"), (r"non ?stick (?:cooking )?spray", "cooking spray"))]
+_BECOMES = r"(?:butter|oil|milk|snap|sauce|vinegar|flour|paste|cereal|cookies?|free|substitute|water)"
+
+
 def _norm(s: str) -> str:
     s = s.lower()
     s = re.sub(r"\(.*?\)", " ", s)
-    s = re.sub(r"[^a-z\s]", " ", s)
-    return re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"\s+", " ", re.sub(r"[^a-z\s]", " ", s)).strip()
+    for other, ours in _SAME:
+        s = other.sub(ours, s)
+    return s
 
 
 def _singular(w: str) -> str:
@@ -460,6 +472,8 @@ def match_line(line: str, ingredients: list[dict]) -> int | None:
     for ing in ingredients:
         name_words = _words(ing["name"])
         if name_words and all(w in line_words for w in name_words):
+            if len(name_words) == 1 and re.search(rf"\b{name_words[0]}e?s?\s+{_BECOMES}\b", _norm(line)):
+                continue
             if len(name_words) > best_len:
                 best, best_len = ing["id"], len(name_words)
     if best is not None:

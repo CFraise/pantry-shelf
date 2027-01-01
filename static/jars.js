@@ -4,26 +4,47 @@
 // ~17 cm, so 1 cm ≈ 5.9 units). Each preset's viewBox is w × h. The contents
 // fill to the stock level and take their colour from the ingredient's photo.
 
+// group: where the picker lists it. pack: store packaging, so it can also be counted
+// unopened. see: packaging you can see into. hide: a container you can't see into,
+// which gets the same level strip as packaging.
 const JARS = {
-  "Spice Jar":       { size: "120 ml", w: 30 },
-  "Simply Organic": { size: "150 ml", w: 30, note: "150 ml · green lid" },
-  "Vanilla Bottle":  { size: "125 ml", w: 30, note: "125 ml · white cap" },
-  "Small Mason Jar": { size: "500 ml", w: 46 },
-  "Large Mason Jar": { size: "1 L",    w: 52 },
+  "Spice Jar":       { group: "small", size: "120 ml", w: 30 },
+  "Simply Organic": { group: "small", size: "150 ml", w: 30, note: "150 ml · green lid" },
+  "Vanilla Bottle":  { group: "small", size: "125 ml", w: 30, note: "125 ml · white cap" },
+  "Blueberry Mill":  { group: "small", size: "", w: 36, h: 120, label: "Le Creuset Mill", note: "20 cm · blueberry", hide: true },
+  "Mini Mason Jar":  { group: "glass", size: "330 ml", w: 42 },
+  "Small Mason Jar": { group: "glass", size: "500 ml", w: 46 },
+  "Large Mason Jar": { group: "glass", size: "1 L",    w: 52 },
+  "Bonne Maman Jar": { group: "glass", size: "325 ml", w: 46, label: "Bonne Maman", note: "325 ml · gingham lid" },
   // LocknLock flip-top pantry containers (Starfrit): the 7 L end-on, the 5 L side-on.
-  "LocknLock 7L":    { size: "7 L",    w: 118, h: 141, label: "LocknLock", note: "7 L · wheels" },
-  "LocknLock 5L":    { size: "5 L",    w: 160, h: 112, label: "LocknLock", note: "5 L · flip-top" },
-  "Rubbermaid 5.4L": { size: "5.4 L",  w: 112, h: 159, label: "Rubbermaid", note: "5.4 L · red lid" },
-  "IKEA 365+ Jar":   { size: "4 L",    w: 88,  h: 135, label: "IKEA 365+", note: "4 L" },
-  "Halvtom Bottle":  { size: "300 ml", w: 45,  h: 112, label: "Halvtom", note: "300 ml · pourer" },
-  // Store packaging. You can't see in, so a strip down the side shows the level.
+  "LocknLock 7L":    { group: "bins", size: "7 L",    w: 118, h: 141, label: "LocknLock", note: "7 L · wheels" },
+  "LocknLock 5L":    { group: "bins", size: "5 L",    w: 160, h: 112, label: "LocknLock", note: "5 L · flip-top" },
+  "Rubbermaid 5.4L": { group: "bins", size: "5.4 L",  w: 112, h: 159, label: "Rubbermaid", note: "5.4 L · red lid" },
+  "IKEA 365+ Jar":   { group: "bins", size: "4 L",    w: 88,  h: 135, label: "IKEA 365+", note: "4 L" },
+  "OXO POP Medium":  { group: "bins", size: "1.6 L",  w: 62,  h: 118, label: "OXO POP", note: "Medium · 1.6 L" },
+  "OXO POP Tall":    { group: "bins", size: "2.1 L",  w: 62,  h: 156, label: "OXO POP", note: "Tall · 2.1 L" },
+  "Halvtom Bottle":  { group: "pour", size: "300 ml", w: 45,  h: 112, label: "Halvtom", note: "300 ml · pourer" },
+  "Brugdhaj Bottle": { group: "pour", size: "200 ml", w: 38,  h: 114, label: "Brugdhaj", note: "200 ml · beige", hide: true },
+  "OXO Squeeze Bottle": { group: "pour", size: "355 ml", w: 38, h: 122, label: "OXO Squeeze", note: "355 ml · white lid" },
+  // Store packaging. If you can't see in, a strip down the side shows the level.
   // The plain ones have no size of their own and take their colour from the photo.
-  "Baking Powder Tub": { size: "450 g", w: 50, label: "Baking Powder", note: "450 g · yellow lid", pack: true },
-  "Tub":             { size: "", w: 50, pack: true },
-  "Bag":             { size: "", w: 62, pack: true },
-  "Box":             { size: "", w: 62, h: 112, pack: true },
-  "Can":             { size: "", w: 46, pack: true },
-  "Bottle":          { size: "", w: 42, h: 124, pack: true },
+  "Baking Powder Tub": { group: "pack", size: "450 g", w: 50, label: "Baking Powder", note: "450 g · yellow lid", pack: true },
+  "Corn Starch Tub":  { group: "pack", size: "1 kg",   w: 74, h: 112, label: "Corn Starch", note: "1 kg · blue lid", pack: true },
+  "Corn Syrup Bottle": { group: "pack", size: "500 ml", w: 50, h: 114, label: "Corn Syrup", note: "500 ml · Crown", pack: true, see: true },
+  "Coconut Oil Tub":  { group: "pack", size: "2.48 L", w: 84, h: 106, label: "Coconut Oil", note: "2.48 L · orange lid", pack: true, see: true },
+  "Olive Oil Bottle": { group: "pack", size: "2 L",    w: 68, h: 172, label: "Olive Oil", note: "2 L · green glass", pack: true, see: true },
+  "Cooking Spray Can": { group: "pack", size: "482 g", w: 38, h: 138, label: "Cooking Spray", note: "482 g · black cap", pack: true },
+  "Soy Sauce Jug":    { group: "pack", size: "1.89 L", w: 84, h: 152, label: "Soy Sauce", note: "1.89 L · Kikkoman", pack: true, see: true },
+  "Rice Flour Bag":   { group: "pack", size: "800 g",  w: 74, h: 112, label: "Rice Flour", note: "800 g · Suraj", pack: true },
+  "Tub":             { group: "pack", size: "", w: 50, pack: true },
+  "Bag":             { group: "pack", size: "", w: 62, pack: true },
+  "Box":             { group: "pack", size: "", w: 62, h: 112, pack: true },
+  "Can":             { group: "pack", size: "", w: 46, pack: true },
+  "Bottle":          { group: "pack", size: "", w: 42, h: 124, pack: true },
+};
+const JAR_GROUPS = {               // name, and the container that stands for the group
+  small: ["Spice jars & mills", "Spice Jar"], glass: ["Mason & glass jars", "Large Mason Jar"], bins: ["Pantry bins", "OXO POP Medium"],
+  pour: ["Oil & squeeze bottles", "Halvtom Bottle"], pack: ["Store packaging", "Box"],
 };
 const PRESET_SIZES = new Set(Object.values(JARS).map(j => j.size).filter(Boolean));
 const jarH = kind => JARS[kind].h || 100;
@@ -41,6 +62,16 @@ const llLid = (w, y, door) => id => `
 
 // Per-container geometry: body path (also the fill clip), lid, the fillable span
 // (top → bottom), where the shine runs, and any extras drawn on top.
+// A ribbed plastic cap, and a few printed words: [text, baseline, size, fitted width or 0, colour].
+const cap = (id, x, y, w, h, color, ribs) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${color}"/>
+  <g class="cap-ribs">${Array.from({ length: ribs }, (_, i) => `<path d="M${(x + 2 + i * (w - 4) / (ribs - 1)).toFixed(1)},${y + 3} V${y + h - 1.5}"/>`).join("")}</g>
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#${id}s)" stroke="rgba(0,0,0,.4)" stroke-width=".5"/>`;
+const words = (x, lines) => `<g class="pack-words">${lines.map(([t, y, fs, w, c]) => `<text x="${x}" y="${y}" font-size="${fs}" fill="${c}"${w ? ` textLength="${w}" lengthAdjust="spacingAndGlyphs"` : ""}>${t}</text>`).join("")}</g>`;
+// OXO POP: a clear square box, white lid with the round button you press.
+const oxoPop = h => ({
+  body: rr(3, 15, 56, h - 16, 5), top: 20, bottom: h - 2, shineX: 8,
+  lidSvg: id => `<rect x="19" y="1.5" width="24" height="5" rx="2" fill="url(#${id}w)" stroke="#9aa2aa" stroke-width=".5"/><rect class="jar-lid" x="1" y="5" width="60" height="11" rx="3" fill="url(#${id}w)"/><line class="jar-seal" x1="4" y1="16.5" x2="58" y2="16.5"/>`,
+});
 const JAR_SHAPES = {
   "Spice Jar": {
     body: "M5,46 L5,44 L25,44 L25,46 Q28,46 28,50 L28,96 Q28,99 25,99 L5,99 Q2,99 2,96 L2,50 Q2,46 5,46 Z",
@@ -118,6 +149,100 @@ const JAR_SHAPES = {
       <line class="jar-cap-rim" x1="11.4" y1="5.6" x2="33.6" y2="5.6"/>
       <path class="jar-cap-loop" d="M14.6,5.8 L14.6,9.6 Q16.1,11.6 17.6,9.6 L17.6,5.8"/>`,
   },
+  // Le Creuset mill, ~20 cm: knob, ball top, waisted body with rings, blue fading to navy.
+  "Blueberry Mill": {
+    body: "M10.5,37 L25.5,37 C25.5,50 25.2,58 29,68 C31.5,75 30,82 28.5,87 L33,99 L34,116 Q34,119 31,119 L5,119 Q2,119 2,116 L3,99 L7.5,87 C6,82 4.5,75 7,68 C10.8,58 10.5,50 10.5,37 Z",
+    top: 42, bottom: 92, window: [16, 42, 4, 50], labelY: [66, 92],
+    skin: id => `<path d="M10.5,37 L25.5,37 C25.5,50 25.2,58 29,68 C31.5,75 30,82 28.5,87 L33,99 L34,116 Q34,119 31,119 L5,119 Q2,119 2,116 L3,99 L7.5,87 C6,82 4.5,75 7,68 C10.8,58 10.5,50 10.5,37 Z" fill="url(#${id}u)"/>
+      <g fill="url(#${id}u)" stroke="#101d38" stroke-width=".5"><rect x="6.4" y="86.5" width="23.2" height="4.6" rx="2.3"/><rect x="5.2" y="91" width="25.6" height="4.6" rx="2.3"/><rect x="4" y="95.5" width="28" height="4.6" rx="2.3"/></g>`,
+    lidSvg: id => `<path d="M15.6,3 L20.4,3 L19.4,6 L19.4,9 L16.6,9 L16.6,6 Z" fill="#c9ced4" stroke="#6f7882" stroke-width=".5"/>
+      <path d="M18,8 C27.5,8 31.5,14 31.5,19 C31.5,24 27,28 24.5,29.4 L11.5,29.4 C9,28 4.5,24 4.5,19 C4.5,14 8.5,8 18,8 Z" fill="#4f7fb5" stroke="#1d3a66" stroke-width=".5"/>
+      <g fill="#426fa6" stroke="#1d3a66" stroke-width=".5"><rect x="7.6" y="28.8" width="20.8" height="4.4" rx="2.2"/><rect x="6.6" y="33" width="22.8" height="4.6" rx="2.3"/></g>
+      <ellipse cx="12" cy="15.5" rx="2.6" ry="4" fill="#fff" opacity=".3"/>`,
+  },
+  "Mini Mason Jar": {
+    body: "M8,49 L34,49 L34,52.5 C34,55 39,56.5 39,61 L39,93.5 Q39,99 33.5,99 L8.5,99 Q3,99 3,93.5 L3,61 C3,56.5 8,55 8,52.5 Z",
+    lid: { x: 7, y: 41.5, w: 28, h: 8, rx: 1.5 }, ridges: "h", top: 54, bottom: 98, headroom: 41, threads: [50.5, 52.3],
+  },
+  // The jam jar: faceted shoulders and a red and white gingham lid.
+  "Bonne Maman Jar": {
+    body: "M7,50 L39,50 L39,53 L43,59 L43,91 L40.5,96.5 Q39.5,99 36.5,99 L9.5,99 Q6.5,99 5.5,96.5 L3,91 L3,59 L7,53 Z",
+    top: 54, bottom: 98, headroom: 39,
+    lidSvg: id => `<rect x="5" y="40" width="36" height="10.5" rx="1.8" fill="#fbf7f2"/><g fill="#c0202e">${Array.from({ length: 9 }, (_, i) => `<rect x="${5 + i * 4}" y="40" width="2" height="10.5" opacity=".55"/>`).join("")}${[40.8, 44.4, 48].map(y => `<rect x="5" y="${y}" width="36" height="1.8" opacity=".55"/>`).join("")}</g>
+      <rect x="5" y="40" width="36" height="10.5" rx="1.8" fill="url(#${id}s)" stroke="#8a1420" stroke-width=".5"/>`,
+    extras: `<path class="jar-edge" style="stroke-width:.6;opacity:.6" d="M11,58 V95 M35,58 V95"/>`,
+  },
+  "OXO POP Medium": oxoPop(118),
+  "OXO POP Tall": oxoPop(156),
+  // Glazed stoneware, ~19 cm with its steel pourer.
+  "Brugdhaj Bottle": {
+    body: "M6,31 Q5,27 8,26 L30,26 Q33,27 32,31 L31.5,34 C35,37 36.5,41 36.5,46 L36.5,105 Q36.5,113 30,113 L8,113 Q1.5,113 1.5,105 L1.5,46 C1.5,41 3,37 6.5,34 Z",
+    top: 46, bottom: 107, window: [30, 46, 3.6, 61],
+    skin: id => `<path d="M6.5,34 L31.5,34 C35,37 36.5,41 36.5,46 L36.5,105 Q36.5,113 30,113 L8,113 Q1.5,113 1.5,105 L1.5,46 C1.5,41 3,37 6.5,34 Z" fill="#c9b79f"/><rect x="5" y="25.5" width="28" height="7" rx="3.5" fill="#cdbca5" stroke="#94826a" stroke-width=".5"/>
+      <rect x="6" y="48" width="3" height="52" rx="1.5" fill="#fff" opacity=".28"/>`,
+    lidSvg: id => `<rect x="9" y="23.4" width="20" height="2.8" rx="1.2" fill="url(#${id}l)" stroke="#5c646d" stroke-width=".4"/><path d="M17.6,23.5 L17.6,4 L21.4,4 L21.4,23.5 Z" fill="url(#${id}l)" stroke="#5c646d" stroke-width=".4"/><path d="M22,2.4 L16,2.4 L14,4 L13.5,8 L16.8,8 L17.6,5 L22,4.6 Z" fill="#59616a"/>`,
+  },
+  "OXO Squeeze Bottle": {
+    body: "M5,35 L33,35 Q36.5,36 36.5,41 L36.5,116 Q36.5,121 31.5,121 L6.5,121 Q1.5,121 1.5,116 L1.5,41 Q1.5,36 5,35 Z",
+    top: 39, bottom: 120, shineX: 5, tint: "milk",
+    lidSvg: id => `<g fill="url(#${id}w)" stroke="#9aa2aa" stroke-width=".5"><path d="M27,24 C33,20 33,9 27,6.5 L20,5.5" fill="none" stroke="#d6dade" stroke-width="2.2"/><path d="M15.4,24.5 L17.4,8 L21,8 L23,24.5 Z"/><path d="M16.4,8.6 L14,2 L22.4,6.4 L21.6,9 Z"/><rect x="5" y="23.5" width="28" height="11.8" rx="2"/></g>
+      <g class="jar-ridges">${[9, 13, 17, 21, 25, 29].map(x => `<line x1="${x}" y1="26" x2="${x}" y2="33"/>`).join("")}</g>`,
+  },
+  // Fleischmann's corn starch: square yellow tub with a grip, blue screw lid.
+  "Corn Starch Tub": {
+    body: "M8,15 L66,15 Q72,15 72,21 L72,30 Q72,33 69,35 L69,90 Q73,92 73,96 L73,105 Q73,111 67,111 L7,111 Q1,111 1,105 L1,96 Q1,92 5,90 L5,35 Q2,33 2,30 L2,21 Q2,15 8,15 Z",
+    top: 36, bottom: 104, window: [62.5, 36, 4.4, 68],
+    skin: () => `<path d="M8,15 L66,15 Q72,15 72,21 L72,30 Q72,33 69,35 L69,90 Q73,92 73,96 L73,105 Q73,111 67,111 L7,111 Q1,111 1,105 L1,96 Q1,92 5,90 L5,35 Q2,33 2,30 L2,21 Q2,15 8,15 Z" fill="#f2c614"/>
+      <rect x="9" y="33" width="50" height="62" rx="2.5" fill="#f8efc4"/><rect x="9" y="85" width="50" height="10" rx="2" fill="#1f4f9e"/>${words(34, [["Fleischmann's", 42.5, 7.4, 45, "#1b3f86"], ["CORN STARCH", 52, 6.6, 43, "#2a64b4"], ["FÉCULE DE MAÏS", 59.5, 5.4, 43, "#2a64b4"], ["1 kg", 92.3, 5.6, 0, "#fff"]])}
+      <ellipse cx="34" cy="73" rx="19" ry="7.5" fill="#fff" stroke="#d8cfae" stroke-width=".6"/><g fill="#b4523c"><ellipse cx="28" cy="72" rx="5" ry="3"/><ellipse cx="38" cy="73.5" rx="5.5" ry="3"/></g><circle cx="33" cy="69.5" r="2.2" fill="#5c8a3a"/>`,
+    lidSvg: id => cap(id, 6, 2, 62, 13, "#25408f", 24),
+  },
+  // Crown Lily White: clear flat flask, blue neck and label.
+  "Corn Syrup Bottle": {
+    body: "M17,17 L33,17 L33,32 C33,40 48,42 48,53 L48,106 Q48,113 41,113 L9,113 Q2,113 2,106 L2,53 C2,42 17,40 17,32 Z",
+    top: 34, bottom: 112, shine: "5,54 L7.5,54 L7.5,60 L5,60 Z",
+    extras: `<path d="M3,62 H47 V104 H3 Z" fill="#1f3f95"/><path d="M3,88 H47 V104 H3 Z" fill="#f1d27c"/><path d="M18.5,70.5 L17,65.5 L21,68 L25,64 L29,68 L33,65.5 L31.5,70.5 Z" fill="#e3b341"/>`,
+    print: () => words(25, [["CROWN", 80, 9.5, 38, "#fff"], ["CORN SYRUP", 86, 4.8, 32, "#dbe5ff"], ["500 ml", 98, 5, 0, "#1f3f95"]]),
+    lidSvg: id => `<rect x="17.2" y="16" width="15.6" height="14" fill="#1f3f95"/>` + cap(id, 15.5, 3, 19, 13.5, "#23449f", 9),
+  },
+  "Coconut Oil Tub": {
+    body: "M12,22 L72,22 L72,27 C78,29 82,32 82,39 L82,95 Q82,105 72,105 L12,105 Q2,105 2,95 L2,39 C2,32 6,29 12,27 Z",
+    top: 30, bottom: 104, shineX: 6, tint: "milk",
+    extras: `<path d="M3,46 H73 V88 H3 Z" fill="#fbfaf5"/><rect x="20" y="49" width="37" height="8" fill="#1b1b1d"/><path d="M52,88 C56,80 64,76 73,77 V88 Z" fill="#4c8a46"/><circle cx="17" cy="81" r="6.5" fill="#6b4526"/><circle cx="18" cy="80.3" r="4.6" fill="#fffdf6"/>`,
+    print: () => words(38.5, [["KIRKLAND", 55.3, 6.4, 32, "#fff"], ["Coconut Oil", 66.5, 9, 46, "#e8701a"], ["Huile de coco", 74.5, 7, 44, "#e8701a"], ["2.48 L", 84, 4.8, 0, "#444"]]),
+    lidSvg: id => cap(id, 9, 3, 66, 18, "#ee6d1a", 30),
+  },
+  // Kirkland olive oil: 2 L green bottle, pinched in the middle.
+  "Olive Oil Bottle": {
+    body: "M26,20 L42,20 L42,28 C44,38 63,44 65,60 L65,78 C65,84 61,86 61,92 C61,100 66,112 66,124 L66,162 Q66,171 57,171 L11,171 Q2,171 2,162 L2,124 C2,112 7,100 7,92 C7,86 3,84 3,78 L3,60 C5,44 24,38 26,28 Z",
+    top: 32, bottom: 170, tint: "green", shine: "8,62 L11,62 L11,77 L8,77 Z",
+    extras: `<path d="M10,92 H58 L61,146 H7 Z" fill="#17362a"/><path d="M12.5,95 H55.5 L58,143 H10 Z" fill="#e2cf9a"/><rect x="18" y="97.5" width="32" height="8" fill="#1b1b1d"/><path d="M22,124 C30,120 38,114 46,109" stroke="#55602c" stroke-width="1" fill="none"/><g fill="#6d7a35"><ellipse cx="28" cy="118" rx="4" ry="1.5" transform="rotate(-50 28 118)"/><ellipse cx="35" cy="113" rx="4" ry="1.5" transform="rotate(-55 35 113)"/><ellipse cx="33" cy="122" rx="4" ry="1.5" transform="rotate(10 33 122)"/><ellipse cx="42" cy="116" rx="4" ry="1.5" transform="rotate(8 42 116)"/></g><circle cx="38" cy="120" r="2" fill="#2e2a1c"/>`,
+    print: () => words(34, [["KIRKLAND", 103.7, 6.2, 28, "#fff"], ["OLIVE OIL", 133, 7.4, 38, "#17362a"], ["HUILE D'OLIVE · 2 L", 140, 4.4, 38, "#17362a"]]),
+    lidSvg: id => cap(id, 23.5, 3, 21, 17.5, "#2f8f45", 10),
+  },
+  // Kirkland canola spray: white can, black band and cap.
+  "Cooking Spray Can": {
+    body: "M4,44 C5,36 8,33 11,32 L27,32 C30,33 33,36 34,44 L36.5,48 L36.5,133 Q36.5,137 32.5,137 L5.5,137 Q1.5,137 1.5,133 L1.5,48 Z",
+    top: 50, bottom: 130, window: [30.5, 50, 3.6, 80],
+    skin: () => `<path d="M11,32 L27,32 C31,34 36.5,40 36.5,49 L36.5,133 Q36.5,137 32.5,137 L5.5,137 Q1.5,137 1.5,133 L1.5,49 C1.5,40 7,34 11,32 Z" fill="#eceef0"/><rect x="1.5" y="49" width="35" height="52" fill="#1d1d1f"/><circle cx="16" cy="107" r="10" fill="#7d9a3c" stroke="#eceef0" stroke-width="1.5"/><path d="M8,106 Q16,98 24,106 M9,111 Q16,103 23,111" stroke="#d86a2b" stroke-width="2" fill="none"/>
+      ${words(16, [["KIRKLAND", 58, 5.8, 25, "#fff"], ["CANOLA OIL", 70, 5, 25, "#f0e3c0"], ["COOKING", 78, 6.4, 25, "#fff"], ["SPRAY", 86, 6.8, 22, "#fff"], ["482 g", 126, 4.8, 0, "#333"]])}`,
+    lidSvg: id => `<path d="M5,33 L5,12 Q5,3 15,3 L23,3 Q33,3 33,12 L33,33 Z" fill="#19191b"/><path d="M5,33 L5,12 Q5,3 15,3 L23,3 Q33,3 33,12 L33,33 Z" fill="url(#${id}s)" stroke="#000" stroke-width=".5"/><rect x="9" y="9" width="3" height="20" rx="1.5" fill="#fff" opacity=".28"/>`,
+  },
+  // Kikkoman jug: red cap, see-through plastic with a handle.
+  "Soy Sauce Jug": {
+    body: "M12,20 L34,20 L36,26 L66,34 Q72,36 72,42 L73,78 Q82,82 82,92 L82,143 Q82,151 74,151 L10,151 Q2,151 2,143 L4,60 C4,46 10,38 11,28 Z M46,42 C43,54 46,72 54,76 L62,76 Q64,76 64,73 L63,48 Q63,45 60,44.5 Z",
+    top: 34, bottom: 150, rule: "evenodd", shine: "9,62 L12,62 L11,88 L8.5,88 Z", tint: "milk",
+    extras: `<path d="M12,80 Q13,70 22,70 L37,70 Q42,70 44,76 L50,88 Q52,91 56,91 L70,91 Q75,91 75,96 L75,142 L8,142 Z" fill="#14161f"/><path d="M19,72 L26,72 L31,88 L24,88 Z" fill="#c9202c"/><ellipse cx="41" cy="119" rx="28" ry="18" fill="#f3e2a2" stroke="#3a8fb0" stroke-width="2"/>`,
+    print: () => words(41, [["KIKKOMAN", 116, 7.4, 38, "#14161f"], ["Soy Sauce", 125.5, 8.4, 40, "#14161f"], ["1.89 L", 132.5, 4.8, 0, "#14161f"]]),
+    lidSvg: id => cap(id, 10, 3, 26, 17, "#cf1f2c", 12),
+  },
+  // Suraj rice flour: yellow ends, a see-through middle.
+  "Rice Flour Bag": {
+    body: "M6,8 L68,8 L69,16 C73,34 74,80 72,103 Q72,111 64,111 L10,111 Q2,111 2,103 C0,80 1,34 5,16 Z",
+    top: 42, bottom: 88, window: [2.5, 42, 69, 46],
+    skin: () => `<path d="M6,8 L68,8 L69,16 C73,34 74,80 72,103 Q72,111 64,111 L10,111 Q2,111 2,103 C0,80 1,34 5,16 Z" fill="#f4bd1a"/><path d="M5,13 H69 L70.5,25 H3.5 Z" fill="#c8261f"/>${words(37, [["SURAJ", 22, 8.4, 30, "#f8d23c"], ["RICE FLOUR", 33, 6.6, 40, "#2b2468"], ["FARINE DE RIZ", 39.5, 5.4, 40, "#2b2468"], ["RICE FLOUR · 800 g", 101, 6, 48, "#2b2468"]])}`,
+    lidSvg: () => `<path d="M6,8 L68,8 L68.5,3 L5.5,3 Z" fill="#f8d257" stroke="#a87f0c" stroke-width=".5"/><path class="pack-fold" d="M6,5.5 H68"/>`,
+  },
   // E.D. Smith baking powder, ~13 cm: white tub, dark green label, ribbed yellow lid.
   "Baking Powder Tub": {
     body: rr(2, 33, 46, 66, 6), top: 47, bottom: 91, window: [40.6, 47, 4.4, 44], headroom: 19,
@@ -127,9 +252,9 @@ const JAR_SHAPES = {
         ${[["BAKING", 63.4, 8], ["POWDER", 71, 8], ["POUDRE", 78.6, 8], ["À PÂTE", 86.2, 7.6]].map(([w, y, s]) => `<text x="21" y="${y}" font-size="${s}" textLength="31" lengthAdjust="spacingAndGlyphs">${w}</text>`).join("")}
         <text x="21" y="91.4" font-size="3.6">450 g</text></g>
       <path class="pack-rule" d="M7,55.6 H35"/>`,
-    lidSvg: id => `<rect x="3.4" y="20" width="43.200" height="14" rx="2" fill="#f0d02c" stroke="#a88a10" stroke-width=".5"/>
+    lidSvg: id => `<rect x="3.4" y="20" width="43.2" height="14" rx="2" fill="#f0d02c" stroke="#a88a10" stroke-width=".5"/>
       <g class="pack-ribs">${Array.from({ length: 20 }, (_, i) => `<path d="M${(5.6 + i * 2.04).toFixed(1)},22.6 V32.6"/>`).join("")}</g>
-      <rect x="3.400" y="20" width="43.200" height="14" rx="2" fill="url(#${id}s)"/>`,
+      <rect x="3.4" y="20" width="43.2" height="14" rx="2" fill="url(#${id}s)"/>`,
   },
   "Tub": {
     body: rr(2, 33, 46, 66, 6), top: 46, bottom: 92, window: [40.6, 46, 4.4, 46], headroom: 19,
@@ -140,26 +265,26 @@ const JAR_SHAPES = {
     body: "M7,14 L55,14 L56,24 C59,40 61,60 60,92 Q60,99 53,99 L9,99 Q2,99 2,92 C1,60 3,40 6,24 Z",
     top: 34, bottom: 94, window: [50, 34, 4.6, 60], headroom: 6,
     skin: () => `<path class="pack-c" d="M7,14 L55,14 L56,24 C59,40 61,60 60,92 Q60,99 53,99 L9,99 Q2,99 2,92 C1,60 3,40 6,24 Z"/>
-      <path class="pack-fold" d="M6,24 H56 M7,17.500 H55 M12,28 C10,34 11,38 9,46 M8,84 C11,88 10,92 13,96"/><rect class="pack-panel" x="11" y="44" width="33" height="32" rx="3"/>`,
-    lidSvg: () => `<path class="pack-crimp" d="M7,14 L8.500,11 L10.700,14 L13,11 L15.200,14 L17.400,11 L19.600,14 L21.800,11 L24,14 L26.200,11 L28.400,14 L30.600,11 L32.800,14 L35,11 L37.200,14 L39.400,11 L41.600,14 L43.800,11 L46,14 L48.200,11 L50.400,14 L52.700,11 L55,14 Z"/>`,
+      <path class="pack-fold" d="M6,24 H56 M7,17.5 H55 M12,28 C10,34 11,38 9,46 M8,84 C11,88 10,92 13,96"/><rect class="pack-panel" x="11" y="44" width="33" height="32" rx="3"/>`,
+    lidSvg: () => `<path class="pack-crimp" d="M7,14 L8.5,11 L10.7,14 L13,11 L15.2,14 L17.4,11 L19.6,14 L21.8,11 L24,14 L26.2,11 L28.4,14 L30.6,11 L32.8,14 L35,11 L37.2,14 L39.4,11 L41.6,14 L43.8,11 L46,14 L48.2,11 L50.4,14 L52.7,11 L55,14 Z"/>`,
   },
   "Box": {
-    body: "M2,14 L10,6 L60,6 L60,103 L52,111 L2,111 Z", top: 24, bottom: 105, window: [44.500, 24, 4.600, 81], shine: "0,0",
+    body: "M2,14 L10,6 L60,6 L60,103 L52,111 L2,111 Z", top: 24, bottom: 105, window: [44.5, 24, 4.6, 81], shine: "0,0",
     skin: () => `<path class="pack-c" d="M2,14 L10,6 L60,6 L60,103 L52,111 L2,111 Z"/><path class="pack-dark" d="M52,14 L60,6 L60,103 L52,111 Z"/><path class="pack-light" d="M2,14 L10,6 L60,6 L52,14 Z"/>
       <path class="pack-fold" d="M2,14 H52 V111 M22,14 L30,6"/><rect class="pack-panel" x="7" y="38" width="33" height="38" rx="2"/>`,
     lidSvg: () => "",
   },
   "Can": {
-    body: rr(2, 36, 42, 63, 2.500), top: 43, bottom: 92, window: [37.400, 43, 4, 49], headroom: 32,
-    skin: id => `<path d="${rr(2, 36, 42, 63, 2.500)}" fill="url(#${id}l)"/><rect class="pack-c" x="2.600" y="41" width="40.800" height="53"/><rect class="pack-panel" x="7" y="53" width="26" height="26" rx="13"/>`,
-    lidSvg: id => `<rect class="jar-lid" x="1" y="34" width="44" height="3.600" rx="1.600" fill="url(#${id}l)"/><rect class="jar-lid" x="1" y="96.400" width="44" height="3.200" rx="1.600" fill="url(#${id}l)"/>`,
+    body: rr(2, 36, 42, 63, 2.5), top: 43, bottom: 92, window: [37.4, 43, 4, 49], headroom: 32,
+    skin: id => `<path d="${rr(2, 36, 42, 63, 2.5)}" fill="url(#${id}l)"/><rect class="pack-c" x="2.6" y="41" width="40.8" height="53"/><rect class="pack-panel" x="7" y="53" width="26" height="26" rx="13"/>`,
+    lidSvg: id => `<rect class="jar-lid" x="1" y="34" width="44" height="3.6" rx="1.6" fill="url(#${id}l)"/><rect class="jar-lid" x="1" y="96.4" width="44" height="3.2" rx="1.6" fill="url(#${id}l)"/>`,
   },
   "Bottle": {
     body: "M15,16 L27,16 L27,27 C27,36 40,38 40,50 L40,116 Q40,123 33,123 L9,123 Q2,123 2,116 L2,50 C2,38 15,36 15,27 Z",
-    top: 56, bottom: 116, window: [33.200, 56, 4, 60], shine: "0,0",
+    top: 56, bottom: 116, window: [33.2, 56, 4, 60], shine: "0,0",
     skin: () => `<path class="pack-white" d="M15,16 L27,16 L27,27 C27,36 40,38 40,50 L40,116 Q40,123 33,123 L9,123 Q2,123 2,116 L2,50 C2,38 15,36 15,27 Z"/>
-      <rect class="pack-c" x="2" y="53" width="38" height="58"/><rect class="pack-panel" x="6" y="66" width="23.500" height="30" rx="2"/>`,
-    lidSvg: id => `<rect class="pack-c" x="13" y="4" width="16" height="13" rx="1.600"/><rect x="13" y="4" width="16" height="13" rx="1.600" fill="url(#${id}s)"/>`,
+      <rect class="pack-c" x="2" y="53" width="38" height="58"/><rect class="pack-panel" x="6" y="66" width="23.5" height="30" rx="2"/>`,
+    lidSvg: id => `<rect class="pack-c" x="13" y="4" width="16" height="13" rx="1.6"/><rect x="13" y="4" width="16" height="13" rx="1.6" fill="url(#${id}s)"/>`,
   },
 };
 
@@ -184,9 +309,10 @@ function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title =
   const color = chosen ? chosen.split(",")[0] : img ? jarColorCached(img) : null;
   const look = contentsLook(chosen, form), k = .7 + J.w / 100;       // bigger bits in bigger containers, so they still read
   const few = J.w < 60 ? k * 1.4 : k;                  // the last few bits in an empty one
-  const asPhoto = photo && img, wrap = J.pack && !asPhoto;        // draw the packaging itself
+  const asPhoto = photo && img, wrap = (J.pack || J.hide) && !J.see && !asPhoto;      // draw the outside, with a level strip
   const peek = wrap && packs == null, [wx, wy, ww, wh] = S.window || [];
   const packColor = J.pack && img ? jarColorCached(img) : null;
+  const rule = S.rule ? ` fill-rule="${S.rule}"` : "";
   let lid = S.lidSvg ? S.lidSvg(id) : "";
   if (L) {
     const ridges = S.ridges === "v"
@@ -200,8 +326,9 @@ function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title =
       ${img && !chosen ? `data-img="${esc(img)}"` : ""} ${J.pack && img ? `data-pack="${esc(img)}"` : ""} style="${packColor ? `--pack-fill:${packColor};` : ""}--jw:${J.w};--jh:${vh};${color ? `--jar-fill:${color}` : ""}" role="img" aria-label="${esc(title || kind)}">
     ${title ? `<title>${esc(title)}</title>` : ""}
     <defs>
-      <clipPath id="${id}c"><path d="${wrap ? `M${wx},${wy} h${ww} v${wh} h${-ww} Z` : S.body}"/></clipPath>
-      ${J.pack ? `<linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-opacity=".28"/><stop offset=".25" stop-opacity="0"/><stop offset=".7" stop-opacity=".03"/><stop offset="1" stop-opacity=".34"/></linearGradient>` : ""}
+      <clipPath id="${id}c"><path${S.rule ? ` clip-rule="${S.rule}"` : ""} d="${wrap ? `M${wx},${wy} h${ww} v${wh} h${-ww} Z` : S.body}"/></clipPath>
+      ${`<linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-opacity=".28"/><stop offset=".25" stop-opacity="0"/><stop offset=".7" stop-opacity=".03"/><stop offset="1" stop-opacity=".34"/></linearGradient>`}
+      <linearGradient id="${id}u" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4f7fb5"/><stop offset=".45" stop-color="#2f5690"/><stop offset="1" stop-color="#14213f"/></linearGradient>
       <linearGradient id="${id}l" x1="0" x2="1"><stop offset="0" stop-color="#eef1f4"/><stop offset=".45" stop-color="#b9c0c8"/><stop offset=".75" stop-color="#8d96a0"/><stop offset="1" stop-color="#d7dbe0"/></linearGradient>
       <linearGradient id="${id}w" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eceef0"/><stop offset="1" stop-color="#cfd3d8"/></linearGradient>
       <linearGradient id="${id}t" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4cc3bb"/><stop offset=".6" stop-color="#25a29b"/><stop offset="1" stop-color="#17797a"/></linearGradient>
@@ -211,20 +338,20 @@ function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title =
       <pattern id="${id}g" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx=".8" cy=".8" r=".35"/><circle cx="2.3" cy="2.1" r=".3"/></pattern>
       ${level > 0 && look.bits && !(photo && img) ? bitsPattern(`${id}m`, look, k) : ""}
     </defs>
-    ${wrap ? `${S.skin(id)}<path d="${S.body}" fill="url(#${id}s)"/>` : `<path class="jar-glass" d="${S.body}"/>`}
+    ${wrap ? `${S.skin(id)}<path d="${S.body}" fill="url(#${id}s)"/>` : `<path class="jar-glass"${rule} d="${S.body}"/>`}
     ${peek ? `<rect class="pack-window" x="${wx}" y="${wy}" width="${ww}" height="${wh}"/>` : ""}
     ${wrap && !peek ? "" : asPhoto ? `<g clip-path="url(#${id}c)">${photoFill(img, J.w, S, fillY, level)}</g>` : level > 0 ? `<g clip-path="url(#${id}c)">
       <rect class="jar-c" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}"/>
       ${look.solid ? `<rect class="jar-gaps" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}"/>` : ""}
-      ${look.wet ? "" : `<rect class="jar-grain" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}" fill="url(#${id}${look.bits ? "m" : "g"})"/>`}
-      ${look.solid ? looseRow(look, k, J.w, fillY) : `<rect class="jar-surface" x="0" y="${fillY}" width="${J.w}" height="1.2"/>`}</g>`
+      ${look.wet || look.firm ? "" : `<rect class="jar-grain" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}" fill="url(#${id}${look.bits ? "m" : "g"})"/>`}
+      ${look.solid ? looseRow(look, k, J.w, fillY) : look.firm ? scooped(J.w, fillY) : `<rect class="jar-surface" x="0" y="${fillY}" width="${J.w}" height="1.2"/>`}</g>`
       : `<g class="jar-left" clip-path="url(#${id}c)">${leftovers(look, few, J.w, S.bottom)}</g>`}
     ${peek ? `<rect class="pack-frame" x="${wx}" y="${wy}" width="${ww}" height="${wh}"/>` : ""}
-    ${S.tint ? `<path class="jar-tint" d="${S.body}"/>` : ""}
+    ${S.tint ? `<path class="jar-tint"${rule} d="${S.body}"/>` : ""}
     ${(S.threads || []).map(y => `<line class="jar-thread" x1="${L.x + 1.5}" y1="${y}" x2="${L.x + L.w - 1.5}" y2="${y}"/>`).join("")}
-    ${J.pack ? "" : `<path class="jar-shine" d="M${shineFor(kind)}"/>`}
+    ${wrap || J.pack && !S.shine && S.shineX == null ? "" : `<path class="jar-shine" d="M${shineFor(kind)}"/>`}
     <path class="jar-edge" d="${S.body}"/>
-    ${S.extras || ""}
+    ${S.extras || ""}${S.print ? S.print() : ""}
     ${lid}
     ${level > 0 || asPhoto || packs != null ? "" : spill(look, few, J.w, H)}
     ${label ? jarLabel(kind, label) : ""}
@@ -238,21 +365,41 @@ function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title =
 // Powder has no pieces of its own; a mix of colours gets coloured specks.
 const PETAL = Array.from({ length: 8 }, (_, i) => `<path transform="rotate(${i * 45})" d="M0,0 C1.7,-1.6 1.7,-4.4 0,-6.4 C-1.7,-4.4 -1.7,-1.6 0,0 Z"/><ellipse class="bit-dark" transform="rotate(${i * 45})" cx="0" cy="-3.6" rx=".55" ry="1.2"/>`).join("");
 const FORMS = {
-  "":     { name: "Powder", tile: 14, grid: 5, reach: 1.8, draw: () => `<path d="M-1.3,-.3 L-.2,-1.1 L1.2,-.5 L1,.8 L-.6,1.1 Z"/>` },
-  flakes: { name: "Flakes & herbs", tile: 20, grid: 5, reach: 3.2, draw: () => `<path d="M-2.9,-.5 L-.6,-1.7 L2.8,-.6 L1.9,1 L-1.4,1.5 Z"/>` },
-  seeds:  { name: "Seeds & beans", tile: 18, grid: 5, reach: 2.4, draw: () => `<ellipse rx="2.2" ry="1.6"/><ellipse class="bit-light" cx="-.6" cy="-.5" rx=".7" ry=".4"/>` },
-  cloves: { name: "Cloves", tile: 24, grid: 4, reach: 5, draw: () => `<path d="M-.7,4.6 L-1.1,-1.4 L-2.4,-3 L-.9,-2.6 L0,-3 L.9,-2.6 L2.4,-3 L1.1,-1.4 L.7,4.6 Z"/><circle cx="0" cy="-3.4" r="1.4"/>` },
-  leaves: { name: "Leaves", tile: 30, grid: 3, reach: 8.5, draw: () => `<path d="M-8,0 C-4.5,-3.9 3.5,-3.9 8,0 C3.5,3.9 -4.5,3.9 -8,0 Z"/><path class="bit-line" d="M-8,0 L6.5,0 M-3.5,0 L-1.5,-2 M-3.5,0 L-1.5,2 M.8,0 L2.8,-1.8 M.8,0 L2.8,1.8"/>` },
-  stars:  { name: "Star anise", tile: 30, grid: 3, reach: 6.6, draw: () => PETAL + `<circle class="bit-dark" r=".9"/>` },
-  sticks: { name: "Sticks", tile: 30, grid: 4, reach: 13, turn: 16, draw: () => `<rect x="-2.4" y="-12" width="4.8" height="24" rx="1.6"/><path class="bit-line" d="M-.4,-11 L-.4,11 M.9,-11 L.9,11"/>` },
+  "":     { name: "Powder", group: "Powders & liquids", tile: 14, grid: 5, reach: 1.8, draw: () => `<path d="M-1.3,-.3 L-.2,-1.1 L1.2,-.5 L1,.8 L-.6,1.1 Z"/>` },
+  flakes: { name: "Flakes & herbs", group: "Herbs & spices", tile: 20, grid: 5, reach: 3.2, draw: () => `<path d="M-2.9,-.5 L-.6,-1.7 L2.8,-.6 L1.9,1 L-1.4,1.5 Z"/>` },
+  seeds:  { name: "Seeds", group: "Grains, beans & seeds", tile: 18, grid: 5, reach: 2.4, draw: () => `<ellipse rx="2.2" ry="1.6"/><ellipse class="bit-light" cx="-.6" cy="-.5" rx=".7" ry=".4"/>` },
+  cloves: { name: "Cloves", group: "Herbs & spices", tile: 24, grid: 4, reach: 5, draw: () => `<path d="M-.7,4.6 L-1.1,-1.4 L-2.4,-3 L-.9,-2.6 L0,-3 L.9,-2.6 L2.4,-3 L1.1,-1.4 L.7,4.6 Z"/><circle cx="0" cy="-3.4" r="1.4"/>` },
+  leaves: { name: "Leaves", group: "Herbs & spices", tile: 30, grid: 3, reach: 8.5, draw: () => `<path d="M-8,0 C-4.5,-3.9 3.5,-3.9 8,0 C3.5,3.9 -4.5,3.9 -8,0 Z"/><path class="bit-line" d="M-8,0 L6.5,0 M-3.5,0 L-1.5,-2 M-3.5,0 L-1.5,2 M.8,0 L2.8,-1.8 M.8,0 L2.8,1.8"/>` },
+  stars:  { name: "Star anise", group: "Herbs & spices", tile: 30, grid: 3, reach: 6.6, draw: () => PETAL + `<circle class="bit-dark" r=".9"/>` },
+  sticks: { name: "Sticks", group: "Herbs & spices", tile: 30, grid: 4, reach: 13, turn: 16, draw: () => `<rect x="-2.4" y="-12" width="4.8" height="24" rx="1.6"/><path class="bit-line" d="M-.4,-11 L-.4,11 M.9,-11 L.9,11"/>` },
+  liquid: { name: "Liquid", group: "Powders & liquids", tile: 14, grid: 5, reach: 3.4, turn: 1, draw: () => `<path d="M0,-3.4 C1,-1.6 2.3,-.4 2.3,1.1 A2.3,2.3 0 0 1 -2.3,1.1 C-2.3,-.4 -1,-1.6 0,-3.4 Z"/><ellipse class="bit-light" cx="-.8" cy="1.1" rx=".5" ry=".9"/>` },
+  solid: { name: "Solid oil & butter", group: "Powders & liquids", tile: 14, grid: 5, reach: 4, turn: 1, draw: () => `<path d="M-4,2.6 C-4,.4 -3,-.6 -1.4,-.8 C-1.6,-2.4 .4,-3.2 1.4,-2 C2.8,-2 3,-.8 2.6,-.4 C3.8,0 4,1.4 4,2.6 Z"/>` },
+  sugar: { name: "Sugar & salt", group: "Powders & liquids", tile: 9, grid: 6, reach: 1, draw: () => `<path d="M-.7,-.6 L.6,-.7 L.75,.6 L-.6,.7 Z"/><path class="bit-light" d="M-.7,-.6 L.6,-.7 L-.6,.7 Z"/>` },
+  crumbs: { name: "Crumbs", group: "Powders & liquids", tile: 18, grid: 5, reach: 2.8, draw: () => `<path d="M-2.5,.2 L-1.5,-1.6 L-.2,-1.1 L1,-2 L2.3,-.7 L1.8,.7 L2.2,1.7 L.3,1.4 L-1,2 Z"/>` },
+  rice:   { name: "Rice & grains", group: "Grains, beans & seeds", tile: 18, grid: 6, reach: 2.7, draw: () => `<ellipse rx="2.6" ry=".95"/><path class="bit-light" d="M-1.6,-.25 Q0,-.75 1.6,-.25 Q0,-.35 -1.6,-.25 Z"/>` },
+  barley: { name: "Barley", group: "Grains, beans & seeds", tile: 20, grid: 6, reach: 2, draw: () => `<ellipse rx="1.9" ry="1.35"/><path class="bit-line" d="M-1.4,.1 Q0,.5 1.4,.1"/>` },
+  quinoa: { name: "Quinoa", group: "Grains, beans & seeds", tile: 15, grid: 7, reach: 1.3, draw: () => `<ellipse rx="1.05" ry="1"/><path class="bit-line" d="M.1,-.6 A.6,.6 0 1 1 -.5,.3"/>` },
+  oats:   { name: "Oats", group: "Grains, beans & seeds", tile: 24, grid: 5, reach: 3.3, draw: () => `<path d="M-3,0 C-2.6,-1.9 1.8,-2.3 3.1,-.3 C3,1.7 -1.8,2.3 -3,0 Z"/><path class="bit-line" d="M-2,0 Q0,-.5 2.2,-.1"/>` },
+  lentils: { name: "Lentils", group: "Grains, beans & seeds", tile: 18, grid: 6, reach: 1.9, draw: () => `<ellipse rx="1.8" ry="1.5"/><path class="bit-light" d="M-1.1,-.5 A1.3,1 0 0 1 .7,-.9 A1.8,1.4 0 0 0 -1.1,-.5 Z"/>` },
+  beans:  { name: "Beans", group: "Grains, beans & seeds", tile: 26, grid: 5, reach: 3.9, draw: () => `<path d="M-3.7,.2 C-3.8,-2.2 -1.4,-2.5 0,-1.3 C1.4,-2.5 3.8,-2.2 3.7,.2 C3.5,2.7 -3.5,2.7 -3.7,.2 Z"/><ellipse class="bit-light" cx="-1.9" cy="-.6" rx="1" ry=".5"/><ellipse class="bit-light" cx="0" cy="-.7" rx=".7" ry=".3"/>` },
+  kernels: { name: "Popcorn kernels", group: "Grains, beans & seeds", tile: 20, grid: 5, reach: 2.6, draw: () => `<path d="M0,-2.5 C.9,-2.3 2.3,.1 2,1.4 C1.6,2.6 -1.6,2.6 -2,1.4 C-2.3,.1 -.9,-2.3 0,-2.5 Z"/><path class="bit-light" d="M-.5,-2.2 L.5,-2.2 L.8,-1.2 L-.8,-1.2 Z"/>` },
+  rings:  { name: "Cereal rings", group: "Grains, beans & seeds", tile: 30, grid: 4, reach: 4, draw: () => `<path fill-rule="evenodd" d="M-3.8,0 A3.8,3.8 0 1 0 3.8,0 A3.8,3.8 0 1 0 -3.8,0 Z M-1.3,0 A1.3,1.3 0 1 1 1.3,0 A1.3,1.3 0 1 1 -1.3,0 Z"/><path class="bit-light" d="M-2.9,-1 A3,3 0 0 1 0,-3 A3.5,3.5 0 0 0 -2.9,-1 Z"/>` },
+  walnuts: { name: "Walnuts", group: "Nuts, fruit & sweets", tile: 34, grid: 4, reach: 5.3, draw: () => `<path d="M0,-4 C1.5,-5.3 4,-4.6 4,-2.7 C5.5,-1.7 5.3,.8 4,1.5 C4.2,3.7 1.7,4.9 0,3.6 C-1.7,4.9 -4.2,3.7 -4,1.5 C-5.3,.8 -5.5,-1.7 -4,-2.7 C-4,-4.6 -1.5,-5.3 0,-4 Z"/><path class="bit-line" d="M0,-4 V3.6 M-3.6,-2.3 Q-2,-2.8 -1.3,-1.3 M3.6,-2.3 Q2,-2.8 1.3,-1.3 M-3.8,1.3 Q-2.2,.4 -1.2,1.8 M3.8,1.3 Q2.2,.4 1.2,1.8"/>` },
+  peanuts: { name: "Peanuts", group: "Nuts, fruit & sweets", tile: 26, grid: 5, reach: 3.2, draw: () => `<ellipse rx="3" ry="1.9"/><path class="bit-line" d="M-2.9,0 Q0,.7 2.9,0"/><ellipse class="bit-light" cx="-.9" cy="-.9" rx="1.2" ry=".4"/>` },
+  cashews: { name: "Cashews", group: "Nuts, fruit & sweets", tile: 32, grid: 4, reach: 5, draw: () => `<path d="M-4.3,1.7 C-4.9,-2 -2,-3.7 .6,-3.4 C3.7,-3.1 5,-.8 4.5,1.7 C4.2,3.3 2,3.2 2,1.6 C2,.2 1,-.5 0,-.5 C-1.2,-.5 -1.8,.4 -1.8,1.7 C-1.8,3.4 -4,3.5 -4.3,1.7 Z"/><path class="bit-light" d="M-3.3,-.8 Q-1.8,-2.9 1.4,-2.5 Q-1.3,-2.2 -3.3,-.8 Z"/>` },
+  slivers: { name: "Slivered nuts", group: "Nuts, fruit & sweets", tile: 24, grid: 5, reach: 4.2, draw: () => `<path d="M-4,-.3 L-2.9,-.9 L3.5,-.8 L4,0 L3.3,.7 L-3.4,.8 Z"/><path class="bit-line" d="M-3,.5 L3.3,.4"/>` },
+  raisins: { name: "Dried fruit", group: "Nuts, fruit & sweets", tile: 24, grid: 5, reach: 3.2, draw: () => `<path d="M-3,.3 C-3,-1.7 -1.3,-2.1 0,-1.9 C1.9,-2.3 3.2,-1 3,.5 C2.8,2 1,2.1 -.3,1.9 C-1.7,2.2 -3,1.6 -3,.3 Z"/><path class="bit-line" d="M-2,-.3 Q-.9,.3 -.5,-.9 M-.8,1.1 Q.3,.1 1.3,.9 M.8,-.9 Q1.6,-.2 2.3,-.3"/>` },
+  chips:  { name: "Chocolate chips", group: "Nuts, fruit & sweets", tile: 26, grid: 5, reach: 3, draw: () => `<path d="M0,-2.9 C.5,-1.5 2.8,-.4 2.8,1 C2.8,2.5 -2.8,2.5 -2.8,1 C-2.8,-.4 -.5,-1.5 0,-2.9 Z"/><ellipse class="bit-light" cx="-.9" cy=".3" rx=".5" ry=".8"/>` },
+  shreds: { name: "Shreds", group: "Nuts, fruit & sweets", tile: 22, grid: 5, reach: 4.4, draw: () => `<path d="M-4.2,.6 Q-1,-1.5 4.2,-.3 L4,.5 Q-.8,-.5 -3.9,1.4 Z"/>` },
+  onions: { name: "Crispy onions", group: "Nuts, fruit & sweets", tile: 30, grid: 4, reach: 4.8, draw: () => `<path d="M-4.5,1.8 C-4.5,-2.2 -.9,-4 1.7,-2.7 C4.3,-1.4 4.3,1.7 2.7,2.9 L1.8,1.7 C2.7,.6 2.4,-.9 1,-1.5 C-.8,-2.2 -2.9,-.8 -2.9,1.9 Z"/><path class="bit-line" d="M-3.7,1.6 C-3.5,-1.5 -.8,-3 1.3,-2.1"/>` },
 };
-FORMS.liquid = { name: "Liquid", tile: 14, grid: 5, reach: 3.4, turn: 1, draw: () => `<path d="M0,-3.4 C1,-1.6 2.3,-.4 2.3,1.1 A2.3,2.3 0 0 1 -2.3,1.1 C-2.3,-.4 -1,-1.6 0,-3.4 Z"/><ellipse class="bit-light" cx="-.8" cy="1.1" rx=".5" ry=".9"/>` };
+const SMOOTH = new Set([FORMS.liquid, FORMS.solid]);       // no pieces, in the first colour only
 const FILL = "var(--jar-fill, #c8935a)";      // the first colour, which may still be on its way from the photo
 
 // color: "" or "#a,#b…". ``bits``: pieces to scatter; ``solid``: pieces with gaps between, not powder.
 function contentsLook(color, form) {
   const F = FORMS[form] || FORMS[""], colors = [FILL, ...(color || "").split(",").slice(1)];
-  if (F === FORMS.liquid) return { F, colors, wet: true };          // smooth, in the first colour only
+  if (SMOOTH.has(F)) return { F, colors, wet: F === FORMS.liquid, firm: F === FORMS.solid };
   return { F, colors, solid: F !== FORMS[""], bits: F !== FORMS[""] || colors.length > 1 };
 }
 // The same "random" numbers every time, so nothing jumps about between redraws.
@@ -292,6 +439,9 @@ function looseRow({ F, colors }, k, w, y) {
 // Big pieces lie flat and there are fewer of them.
 const lying = (F, rnd) => F.turn || F === FORMS.cloves ? 90 + (rnd() - .5) * 30 : F === FORMS.leaves ? (rnd() - .5) * 24 : rnd() * 360;
 const small = F => Math.min(1, 5 / F.reach);
+// The top of something set: dug into by a spoon, not level.
+const scooped = (w, y) => `<path class="bit" style="fill:${FILL};stroke:none" d="M0,${y + 1} V${y - 2.2} C${w * .2},${y - 3.2} ${w * .28},${y + .5} ${w * .45},${y - .6} C${w * .6},${y - 1.6} ${w * .7},${y - 3.6} ${w},${y - 1.6} V${y + 1} Z"/>
+  <path class="firm-line" d="M0,${y - 2.2} C${w * .2},${y - 3.2} ${w * .28},${y + .5} ${w * .45},${y - .6} C${w * .6},${y - 1.6} ${w * .7},${y - 3.6} ${w},${y - 1.6} M${w * .15},${y + 7} q${w * .2},3 ${w * .38},-.6 M${w * .55},${y + 15} q${w * .14},2 ${w * .28},-.6"/>`;
 function leftovers({ F, colors, solid, wet }, k, w, floor) {
   if (wet) return `<rect class="bit" style="fill:${FILL}" x="-1" y="${floor - 1.8 * k}" width="${w + 2}" height="${1.8 * k + 3}"/>`;
   const rnd = steadyRandom(11), c = i => colors[i % colors.length];
@@ -380,8 +530,8 @@ function taperedLabel(S, w, cap, text) {
 
 function jarLabel(kind, text) {
   if (JAR_SHAPES[kind].taper) return taperedLabel(JAR_SHAPES[kind], JARS[kind].w, jarH(kind) * .16, text);
-  const S = JAR_SHAPES[kind], w = JARS[kind].w, span = S.bottom - S.top, LH = 1.0, PAD = 2;
-  const front = S.window && S.window[0] + 1;           // packaging: stay clear of the level strip
+  const S = JAR_SHAPES[kind], w = JARS[kind].w, [sTop, sBottom] = S.labelY || [S.top, S.bottom], span = sBottom - sTop, LH = 1.0, PAD = 2;
+  const front = S.window && S.window[0] > w / 2 && S.window[0] + 1;           // packaging: stay clear of the level strip
   const boxW = front ? front - 5 : S.labelW || (w - 6) * .84, cap = jarH(kind) * .16;
   let best = null;
   for (const side of [false, true]) {
@@ -393,7 +543,7 @@ function jarLabel(kind, text) {
       if (!best || fs > best.fs * (side && !best.side ? 1.2 : 1.02)) best = { fs, side, lines, em };
     }
   }
-  const { fs, side, lines, em } = best, cx = (front || w) / 2 + (front ? .5 : 0), cy = (S.top + S.bottom) / 2;
+  const { fs, side, lines, em } = best, cx = (front || w) / 2 + (front ? .5 : 0), cy = (sTop + sBottom) / 2;
   const bw = em * fs + 2 * PAD, bh = lines.length * LH * fs + PAD;
   return `<g class="jar-label" transform="translate(${cx} ${cy}) rotate(${side ? -90 : -1.5})">
     <rect x="${-bw / 2}" y="${-bh / 2}" width="${bw}" height="${bh}" rx="1.5"/>
@@ -530,19 +680,27 @@ function jarLevelAt(svg, clientY) {
 // ── picker: the presets + "Other…" free text ─────────────────────────────────
 // inputAttrs go on the free-text input so the existing change handlers save it.
 // look = {img, color, form}: draws them holding that ingredient.
+// Groups on top, and the containers of the open one below: the chosen container's to start with.
 function containerPicker(value, inputAttrs, look = {}) {
-  const other = !!value && !JARS[value];
+  const other = !!value && !JARS[value], open = JARS[value]?.group || "";
   const btn = k => `<button type="button" class="cbtn ${k === value ? "sel" : ""}" data-cpick="${k}" title="${k}${JARS[k].size ? ` (${JARS[k].size})` : ""}">
       <span class="cicon">${jarSvg(k, { level: 7, scale: 0.4, ...look })}</span><span>${JARS[k].label || k.replace(" Jar", "")}<small>${JARS[k].note || JARS[k].size}</small></span></button>`;
   const kinds = Object.keys(JARS);
   return `<div class="cpick">
-    ${kinds.filter(k => !JARS[k].pack).map(btn).join("")}
-    <span class="cpick-head">Store packaging</span>
-    ${kinds.filter(k => JARS[k].pack).map(btn).join("")}
-    <button type="button" class="cbtn ${other ? "sel" : ""}" data-cpick=""><span class="cicon cother-ic">✎</span><span>Other<small>type it</small></span></button>
-    <input class="cother" ${inputAttrs} value="${esc(other ? value : "")}" placeholder="Bag, Box, Bottle…" ${other ? "" : "hidden"}>
+    <div class="cgroups">${Object.entries(JAR_GROUPS).map(([g, [name, icon]]) => `<button type="button" class="cgroup ${g === open ? "on" : ""}" data-cgroup="${g}" aria-expanded="${g === open}">
+      <span class="cicon">${jarSvg(icon, { level: 7, scale: 0.4, color: "#c8935a" })}</span><span>${name}</span></button>`).join("")}
+      <button type="button" class="cgroup cbtn ${other ? "sel" : ""}" data-cpick=""><span class="cicon cother-ic">✎</span><span>Other</span></button></div>
+    ${Object.keys(JAR_GROUPS).map(g => `<div class="citems" data-citems="${g}" ${g === open ? "" : "hidden"}>${kinds.filter(k => JARS[k].group === g).map(btn).join("")}</div>`).join("")}
+    <input class="cother" ${inputAttrs} value="${esc(other ? value : "")}" placeholder="Type a container, e.g. Basket" ${other ? "" : "hidden"}>
   </div>`;
 }
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-cgroup]");
+  if (!g) return;
+  const box = g.closest(".cpick"), was = g.classList.contains("on");
+  $$("[data-cgroup]", box).forEach(b => { const on = b === g && !was; b.classList.toggle("on", on); b.setAttribute("aria-expanded", on); });
+  $$("[data-citems]", box).forEach(d => { d.hidden = was || d.dataset.citems !== g.dataset.cgroup; });
+});
 
 // Redraw the pickers inside ``el`` for a different colour, form or photo.
 function repaintPickers(el, look) {

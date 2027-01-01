@@ -80,7 +80,11 @@ def read(content: bytes) -> str:
 PACKS = [(r"\bcan\b|\bcans\b|\btin\b|conserve", "Can"), (r"carton|box|etui", "Box"),
          (r"bottle|bouteille|flacon", "Bottle"), (r"\bbag|sachet|pouch|film|packet", "Bag"),
          (r"tub\b|canister|\bpot\b|\bjar|bocal", "Tub")]
-OWN_PACK = {"0067200260016": "Baking Powder Tub"}      # products with their own drawing
+OWN_PACK = {             # products with their own drawing
+    "0067200260016": "Baking Powder Tub", "0761720951033": "Corn Starch Tub", "0761720001912": "Corn Syrup Bottle",
+    "0096619104574": "Coconut Oil Tub", "0096619710034": "Olive Oil Bottle", "0096619420100": "Cooking Spray Can",
+    "0041390001505": "Soy Sauce Jug", "0061483059282": "Rice Flour Bag",
+}
 
 
 def _pack(code: str, tags: list[str]) -> str:

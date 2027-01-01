@@ -119,8 +119,10 @@ def grouped(groups, lines: list[str]) -> list[str]:
 
 # (collection, words in the site's own category, words in the title)
 _CATS = [
+    ("Component", r"components?|seasonings?|spice (?:mix|blend)(?:es|s)?|stocks?|broths?|condiments?",
+     r"(?:broth|stock|(?:seasoning|spice)(?: mix| blend)?|spice rub|dry rub|marinade|simple syrup|vinaigrette|pie crust|frosting|buttercream)(?=\s*(?:recipe|refill|jar|\(|$))"),
     ("Cocktails", r"cocktails?|mixed drinks?", r"cocktail|martini|margarita|mojito|daiquiri|sangria|spritz|negroni|whiske?y sour|mimosa|old fashioned|highball"),
-    ("Drinks", r"drinks?|beverages?|smoothies?|juices?", r"smoothie|lemonade|latte|hot chocolate|golden milk|iced tea|milkshake|cordial|juice|syrup"),
+    ("Drinks", r"drinks?|beverages?|smoothies?|juices?", r"smoothie|lemonade|latte|hot chocolate|golden milk|iced tea|milkshake|cordial|juice|(?<!simple )(?<!corn )syrup"),
     ("Baking", r"bread.*|baking|baked goods|muffins?|scones?|biscuits?|pastry|pastries|cookies?|cakes?",
      r"(?:corn|short|ginger|flat)?bread|banana loaf|muffins?|scones?|cookies?|(?<!crab )(?<!fish )(?<!rice )(?<!salmon )(?<!potato )cakes?|cupcakes?|brownies?|biscuits?|pastr(?:y|ies)|croissants?|bagels?|focaccia|pizza dough|cinnamon rolls|dinner rolls|buns"),
     ("Dessert", r"desserts?|cakes?|cookies?|sweets?|frozen treats?|ice cream",

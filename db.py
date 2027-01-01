@@ -22,6 +22,7 @@ LEVEL_MAX = 10          # stock levels run 0 (empty) .. 10 (full)
 
 DEFAULT_RECIPE_COLLECTIONS = [
     "Breakfast", "Lunch", "Dinner", "Dessert", "Salad", "Appetizer", "Sides", "Snack", "Baking", "Drinks",
+    "Component",      # something you make to cook with: broth, a spice mix, simple syrup
 ]
 
 SCHEMA = """

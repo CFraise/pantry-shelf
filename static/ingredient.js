@@ -300,8 +300,8 @@ function colorBox({ name, color, form, auto, container }) {
           <label class="btn color-custom">🎨 Any color<input type="color"></label></div></div>
       <div><div class="clabel">Colors in the mix</div><div class="color-slots"></div></div>
       <div class="swatches">${FOOD_COLORS.map(c => `<button class="swatch" data-c="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join("")}</div>
-      <div><div class="clabel">Looks like</div><div class="form-picks">${Object.entries(FORMS).map(([f, F]) =>
-        `<button class="btn small" data-form="${f}"><svg viewBox="-9 -9 18 18" width="22" height="22" aria-hidden="true"></svg>${F.name}</button>`).join("")}</div></div>
+      <div><div class="clabel">Looks like</div><div class="form-picks">${[...new Set(Object.values(FORMS).map(F => F.group))].map(g => `<span class="form-group">${g}</span>` + Object.entries(FORMS).filter(([, F]) => F.group === g).map(([f, F]) =>
+        `<button class="btn small" data-form="${f}"><svg viewBox="-9 -9 18 18" width="22" height="22" aria-hidden="true"></svg>${F.name}</button>`).join("")).join("")}</div></div>
       <div class="actions"><button class="btn" data-no>Cancel</button><button class="btn primary" data-yes>Use this look</button></div>`,
       { onClose: () => res(null) });
     const input = $("input[type=color]", m.el);

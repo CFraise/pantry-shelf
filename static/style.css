@@ -503,16 +503,22 @@ svg.jar pattern circle { fill: rgba(0, 0, 0, .22); }
 .cbtn .cicon { display: flex; align-items: flex-end; justify-content: center; min-width: 22px; height: 40px; }
 .cbtn .cother-ic { align-items: center; font-size: 1rem; color: var(--muted); }
 .cpick .cother { flex: 1 1 140px; min-width: 120px; }
+.cgroups, .citems { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.citems[hidden] { display: none; }
+.citems { padding: 8px; border-radius: 10px; background: rgba(255, 255, 255, .04); }
+.cgroup { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; flex: 1 1 90px; min-height: 74px; padding: 7px 5px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); border-radius: 10px; font-size: .78rem; text-align: center; line-height: 1.15; }
+.cgroup.on { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+.cgroup .cicon { display: flex; align-items: flex-end; justify-content: center; height: 38px; } .cgroup .cicon svg { height: 38px; width: auto; max-width: 50px; }
 /* height follows each container's viewBox height (--jh units) so they stay to scale;
    the big pantry bins are capped so they don't swamp the row */
 .stock-jar svg.jar { height: calc(var(--jh, 100) * 1.15px); max-height: 150px; width: auto; }
 .cbtn .cicon svg { height: 40px; width: auto; max-width: 50px; }
 @media (max-width: 520px) {
   .stock-jar { min-width: 44px; max-width: 110px; } .stock-jar svg.jar { height: calc(var(--jh, 100) * .84px); max-height: 110px; }
-  .cpick { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .citems { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 6px; } .cgroups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
   .cbtn { padding: 4px 6px 4px 4px; font-size: .76rem; gap: 4px; }
   .cbtn .cicon { min-width: 18px; height: 34px; } .cbtn .cicon svg { height: 34px; width: auto; max-width: 40px; }
-  .cpick .cother { grid-column: 1 / -1; }
 }
 .jar-size { font-size: .75rem; color: var(--muted); text-align: center; line-height: 1.2; }
 .stock-jar.text { justify-content: center; }
@@ -716,7 +722,6 @@ svg.jar pattern circle { fill: rgba(0, 0, 0, .22); }
 .pack-badge rect { fill: var(--accent); stroke: #fff; stroke-width: 1; } .pack-badge text { fill: #fff; font-size: 11px; font-weight: 700; text-anchor: middle; }
 svg.jar.none-left { opacity: .4; filter: grayscale(.8); }
 .pack-n { font-size: .75rem; color: var(--muted); }
-.cpick-head { flex-basis: 100%; grid-column: 1 / -1; color: var(--muted); font-size: .75rem; margin-top: 4px; }
 .packs { display: flex; align-items: center; gap: 10px; }
 .packs button { width: 44px; height: 40px; font-size: 1.3rem; line-height: 1; justify-content: center; }
 .packs b { min-width: 84px; text-align: center; } .packs.crit b { color: var(--red); }
@@ -725,3 +730,10 @@ svg.jar.none-left { opacity: .4; filter: grayscale(.8); }
 .scan-box { border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .scan-box .row { flex-wrap: wrap; }
 .btn.busy { opacity: .6; pointer-events: none; }
+/* see-through plastic and green glass */
+.tint-milk .jar-glass { fill: rgba(235, 240, 242, .2); } .tint-milk .jar-tint { fill: rgba(240, 244, 246, .13); }
+.tint-green .jar-glass { fill: rgba(60, 84, 24, .5); } .tint-green .jar-tint { fill: rgba(40, 62, 18, .35); } .tint-green .jar-edge { stroke: #7d9a4a; }
+.pack-words text { font-family: "Arial Narrow", Arial, sans-serif; font-weight: 700; text-anchor: middle; }
+.cap-ribs path { stroke: rgba(0, 0, 0, .28); stroke-width: .6; }
+.firm-line { fill: none; stroke: rgba(0, 0, 0, .22); stroke-width: .8; stroke-linecap: round; }
+.form-group { flex-basis: 100%; color: var(--muted); font-size: .75rem; margin-top: 4px; }

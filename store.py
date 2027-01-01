@@ -52,7 +52,9 @@ def _color(v) -> str:
     return v
 
 
-FORMS = ("", "flakes", "seeds", "cloves", "leaves", "stars", "sticks", "liquid")     # drawn by FORMS in jars.js
+FORMS = ("", "flakes", "seeds", "cloves", "leaves", "stars", "sticks", "liquid", "solid", "sugar", "crumbs", "rice", "barley",
+         "quinoa", "oats", "lentils", "beans", "kernels", "rings", "walnuts", "peanuts", "cashews", "slivers", "raisins",
+         "chips", "shreds", "onions")     # drawn by FORMS in jars.js
 
 
 def _form(v) -> str:

@@ -143,6 +143,7 @@ function unplaced(space) {
 const SHELF_SORTS = {
   az: "A–Z", za: "Z–A", used: "Most used", unused: "Least used", full: "Most full", empty: "Least full", color: "Color",
 };
+const SALT = /^(sea |table |kosher )*salt$/i;
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
 function sortStock(list, how = UI.shelfSort) {
   const key = {
@@ -151,8 +152,13 @@ function sortStock(list, how = UI.shelfSort) {
     color: x => colorRank(x.ing),
   }[how];
   if (how === "color") { list.forEach(key); awaitColors(list.filter(x => !x.ing.color).map(x => x.ing.image)); }
-  return list.sort((a, b) => (how === "za" ? byName(b.ing, a.ing)
+  list.sort((a, b) => (how === "za" ? byName(b.ing, a.ing)
     : (key ? key(a) - key(b) : 0) || byName(a.ing, b.ing)));
+  // Salt and pepper always stand together, whatever the order.
+  const at = re => list.findIndex(x => re.test(x.ing.name.trim()));
+  const pep = at(/^(ground |black )*pepper(corns)?$/i);
+  if (pep >= 0 && at(SALT) >= 0) { const [p] = list.splice(pep, 1); list.splice(at(SALT) + 1, 0, p); }
+  return list;
 }
 function shelfSortControl() {
   return `<label class="sort-pick" title="Sort items on the shelves">⇅ <select data-act-change="shelf-sort">
@@ -189,7 +195,10 @@ const CAT_RULES = [
 const NAME_RULES = [
   [/lemon pepper|(garlic|celery|onion|seasoned|seasoning) salt/, "Seasoning blend"],
   [/\b(poppy|sesame|chia|flax|hemp|sunflower|pumpkin)\b.*\bseeds?\b|^(chia|flax|linseed)$/, "Nuts & seeds"],
-  [/\bflour\b|\bcacao\b|\bcocoa\b|baking (powder|soda)/, "Baking"],
+  [/\bflour\b|\bcacao\b|\bcocoa\b|baking (powder|soda)|corn ?starch|corn ?meal/, "Baking"],
+  [/\boil\b|cooking spray/, "Oil & vinegar"],
+  [/^(cheerios|oat(s|meal)|popcorn kernels|(pearl )?barley|panko.*)$/, "Grain, rice & pasta"],
+  [/^(raisins|craisins|dried (cranberries|apricots|fruit))$/, "Snacks"],
 ];
 function guessCategory(r) {
   const n = String(r.name || "").toLowerCase().trim();
