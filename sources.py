@@ -422,7 +422,7 @@ _SAME = [(re.compile(rf"\b(?:{a})\b"), b) for a, b in (
     (r"cornstarch|corn flour|cornflour", "corn starch"), (r"corn meal", "cornmeal"), (r"soya sauce", "soy sauce"),
     (r"(?:powdered|confectioners?|confectioner s) sugar", "icing sugar"), (r"dried (?:sweetened )?cranberries", "craisins"),
     (r"cinnamon sticks?", "cinnamonstick"), (r"oatmeal", "oats"), (r"red beans", "red kidney beans"), (r"popping corn", "popcorn kernels"),
-    (r"panko bread ?crumbs", "panko"), (r"non ?stick (?:cooking )?spray", "cooking spray"))]
+    (r"panko bread ?crumbs", "panko"), (r"\b(coconut|almond|oat|soy|rice|cashew|condensed|evaporated) milk", r"\1milk"), (r"non ?stick (?:cooking )?spray", "cooking spray"))]
 _BECOMES = r"(?:butter|oil|milk|snap|sauce|vinegar|flour|paste|cereal|cookies?|free|substitute|water)"
 
 

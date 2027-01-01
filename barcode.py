@@ -84,6 +84,13 @@ OWN_PACK = {             # products with their own drawing
     "0067200260016": "Baking Powder Tub", "0761720951033": "Corn Starch Tub", "0761720001912": "Corn Syrup Bottle",
     "0096619104574": "Coconut Oil Tub", "0096619710034": "Olive Oil Bottle", "0096619420100": "Cooking Spray Can",
     "0041390001505": "Soy Sauce Jug", "0061483059282": "Rice Flour Bag",
+    "0057726001095": "Milk Jug", "0060383049676": "Worcestershire Bottle", "0062639369255": "Cider Vinegar Bottle",
+    "0041736003309": "Red Wine Vinegar Bottle", "0627735267272": "Peanut Oil Bottle", "4711588222703": "Michiu Bottle",
+    "0073575299766": "Rice Vinegar Bottle", "6902007505264": "Chinkiang Bottle", "6006507008901": "Smoked Paprika Tin",
+    "0049568723556": "Vegenaise Jar", "0011152223131": "Furikake Jar", "0016291441026": "Star Anise Jar",
+    "0633148100150": "Tajin Bottle", "0066200000257": "Ground Cloves Jar", "00638043": "Umami Jar",
+    "0066200023485": "Food Colour Box", "0066200020903": "Montreal Chicken Jar", "0196633916280": "Yogurt Tub",
+    "0098308243205": "Bouillon Jar", "0098308243243": "Bouillon Jar",
 }
 
 

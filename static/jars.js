@@ -12,6 +12,7 @@ const JARS = {
   "Simply Organic": { group: "small", size: "150 ml", w: 30, note: "150 ml · green lid" },
   "Vanilla Bottle":  { group: "small", size: "125 ml", w: 30, note: "125 ml · white cap" },
   "Blueberry Mill":  { group: "small", size: "", w: 36, h: 120, label: "Le Creuset Mill", note: "20 cm · blueberry", hide: true },
+  "Silver Lid Jar":  { group: "glass", size: "250 ml", w: 40, note: "250 ml · clear" },
   "Mini Mason Jar":  { group: "glass", size: "330 ml", w: 42 },
   "Small Mason Jar": { group: "glass", size: "500 ml", w: 46 },
   "Large Mason Jar": { group: "glass", size: "1 L",    w: 52 },
@@ -30,12 +31,32 @@ const JARS = {
   // The plain ones have no size of their own and take their colour from the photo.
   "Baking Powder Tub": { group: "pack", size: "450 g", w: 50, label: "Baking Powder", note: "450 g · yellow lid", pack: true },
   "Corn Starch Tub":  { group: "pack", size: "1 kg",   w: 74, h: 112, label: "Corn Starch", note: "1 kg · blue lid", pack: true },
-  "Corn Syrup Bottle": { group: "pack", size: "500 ml", w: 50, h: 114, label: "Corn Syrup", note: "500 ml · Crown", pack: true, see: true },
+  "Corn Syrup Bottle": { group: "bottles", size: "500 ml", w: 50, h: 114, label: "Corn Syrup", note: "500 ml · Crown", pack: true, see: true },
   "Coconut Oil Tub":  { group: "pack", size: "2.48 L", w: 84, h: 106, label: "Coconut Oil", note: "2.48 L · orange lid", pack: true, see: true },
-  "Olive Oil Bottle": { group: "pack", size: "2 L",    w: 68, h: 172, label: "Olive Oil", note: "2 L · green glass", pack: true, see: true },
-  "Cooking Spray Can": { group: "pack", size: "482 g", w: 38, h: 138, label: "Cooking Spray", note: "482 g · black cap", pack: true },
-  "Soy Sauce Jug":    { group: "pack", size: "1.89 L", w: 84, h: 152, label: "Soy Sauce", note: "1.89 L · Kikkoman", pack: true, see: true },
+  "Olive Oil Bottle": { group: "bottles", size: "2 L",    w: 68, h: 172, label: "Olive Oil", note: "2 L · green glass", pack: true, see: true },
+  "Cooking Spray Can": { group: "bottles", size: "482 g", w: 38, h: 138, label: "Cooking Spray", note: "482 g · black cap", pack: true },
+  "Soy Sauce Jug":    { group: "bottles", size: "1.89 L", w: 84, h: 152, label: "Soy Sauce", note: "1.89 L · Kikkoman", pack: true, see: true },
   "Rice Flour Bag":   { group: "pack", size: "800 g",  w: 74, h: 112, label: "Rice Flour", note: "800 g · Suraj", pack: true },
+  "Yogurt Tub":       { group: "pack", size: "1.36 kg", w: 80, label: "Greek Yogurt", note: "1.36 kg · Kirkland", pack: true },
+  "Bouillon Jar":     { group: "pack", size: "597 g", w: 58, label: "Better Than Bouillon", note: "597 g · gold lid", pack: true, see: true },
+  "Vegenaise Jar":    { group: "pack", size: "355 ml", w: 46, label: "Vegenaise", note: "355 ml · orange lid", pack: true, see: true },
+  "Milk Jug":         { group: "bottles", size: "4 L", w: 92, h: 160, label: "Milk", note: "4 L · Island Farms", pack: true, see: true },
+  "Worcestershire Bottle": { group: "bottles", size: "", w: 40, h: 124, label: "Worcestershire", note: "No Name", pack: true, see: true },
+  "Cider Vinegar Bottle": { group: "bottles", size: "", w: 46, h: 112, label: "Cider Vinegar", note: "Only Goodness", pack: true, see: true },
+  "Red Wine Vinegar Bottle": { group: "bottles", size: "500 ml", w: 42, h: 156, label: "Red Wine Vinegar", note: "500 ml · Berio", pack: true, see: true },
+  "Peanut Oil Bottle": { group: "bottles", size: "", w: 58, h: 150, label: "Peanut Oil", note: "Great Value", pack: true, see: true },
+  "Michiu Bottle":    { group: "bottles", size: "600 ml", w: 46, h: 154, label: "Cooking Wine", note: "600 ml · Michiu", pack: true, see: true },
+  "Rice Vinegar Bottle": { group: "bottles", size: "710 ml", w: 52, h: 148, label: "Rice Vinegar", note: "710 ml · Mizkan", pack: true, see: true },
+  "Chinkiang Bottle": { group: "bottles", size: "550 ml", w: 42, h: 146, label: "Chinkiang", note: "550 ml · black vinegar", pack: true, see: true },
+  "Smoked Paprika Tin": { group: "spices", size: "75 g", w: 36, label: "Smoked Paprika", note: "75 g · red lid", pack: true },
+  "Furikake Jar":     { group: "spices", size: "50 g", w: 34, label: "Furikake", note: "50 g · Ajishima", pack: true, see: true },
+  "Star Anise Jar":   { group: "spices", size: "", w: 32, label: "Star Anise", note: "Morton & Bassett · red lid", pack: true, see: true },
+  "Tajin Bottle":     { group: "spices", size: "255 g", w: 38, h: 108, label: "Tajin", note: "255 g · green cap", pack: true, see: true },
+  "Ajinomoto Panda":  { group: "spices", size: "", w: 30, label: "MSG", note: "Aji-no-moto panda", pack: true, see: true },
+  "Ground Cloves Jar": { group: "spices", size: "37 g", w: 32, label: "Ground Cloves", note: "37 g · Club House", pack: true, see: true },
+  "Umami Jar":        { group: "spices", size: "60 g", w: 30, label: "Umami Seasoning", note: "60 g · Trader Joe's", pack: true, see: true },
+  "Montreal Chicken Jar": { group: "spices", size: "170 g", w: 36, label: "Montreal Chicken", note: "170 g · Club House", pack: true, see: true },
+  "Food Colour Box":  { group: "spices", size: "3 × 15 ml", w: 58, label: "Food Colour", note: "3 × 15 ml · Club House", pack: true },
   "Tub":             { group: "pack", size: "", w: 50, pack: true },
   "Bag":             { group: "pack", size: "", w: 62, pack: true },
   "Box":             { group: "pack", size: "", w: 62, h: 112, pack: true },
@@ -44,7 +65,8 @@ const JARS = {
 };
 const JAR_GROUPS = {               // name, and the container that stands for the group
   small: ["Spice jars & mills", "Spice Jar"], glass: ["Mason & glass jars", "Large Mason Jar"], bins: ["Pantry bins", "OXO POP Medium"],
-  pour: ["Oil & squeeze bottles", "Halvtom Bottle"], pack: ["Store packaging", "Box"],
+  pour: ["Oil & squeeze bottles", "Halvtom Bottle"], bottles: ["Store bottles & jugs", "Soy Sauce Jug"],
+  spices: ["Store spices", "Tajin Bottle"], pack: ["Store tubs, bags & boxes", "Box"],
 };
 const PRESET_SIZES = new Set(Object.values(JARS).map(j => j.size).filter(Boolean));
 const jarH = kind => JARS[kind].h || 100;
@@ -72,7 +94,152 @@ const oxoPop = h => ({
   body: rr(3, 15, 56, h - 16, 5), top: 20, bottom: h - 2, shineX: 8,
   lidSvg: id => `<rect x="19" y="1.5" width="24" height="5" rx="2" fill="url(#${id}w)" stroke="#9aa2aa" stroke-width=".5"/><rect class="jar-lid" x="1" y="5" width="60" height="11" rx="3" fill="url(#${id}w)"/><line class="jar-seal" x1="4" y1="16.5" x2="58" y2="16.5"/>`,
 });
+// A round bottle or jar standing on y = h - 1: neck of half-width ``n`` from y0 to y1, full width from y2.
+const flask = (w, h, n, y0, y1, y2, r = 6) => { const c = w / 2, d = y2 - y1, m = (y1 + d * .55).toFixed(1), k = (y1 + d * .45).toFixed(1);
+  return `M${c - n},${y0} H${c + n} V${y1} C${c + n},${m} ${w - 1.5},${k} ${w - 1.5},${y2} V${h - 1 - r} Q${w - 1.5},${h - 1} ${w - 1.5 - r},${h - 1} H${1.5 + r} Q1.5,${h - 1} 1.5,${h - 1 - r} V${y2} C1.5,${k} ${c - n},${m} ${c - n},${y1} Z`; };
+// A wrap-around paper label from edge to edge.
+const band = (w, y, h, c) => `<rect x="1.5" y="${y}" width="${w - 3}" height="${h}" fill="${c}"/>`;
 const JAR_SHAPES = {
+  "Silver Lid Jar": {
+    body: flask(40, 100, 15.5, 55, 57, 61), lid: { x: 3.5, y: 47, w: 33, h: 8, rx: 1.5 }, ridges: "h", top: 58, bottom: 98, headroom: 46,
+  },
+  // Island Farms 4 L: milky plastic, a handle you can see through, red label.
+  "Milk Jug": {
+    body: "M33,16 L57,16 L57,24 C59,36 86,42 88,70 L90,148 Q90,159 80,159 L12,159 Q2,159 2,148 L4,70 C6,42 31,36 33,24 Z M67,48 C60,56 61,82 69,87 C78,89 80,76 78,66 C76,57 71,50 67,48 Z",
+    top: 36, bottom: 158, rule: "evenodd", tint: "milk", shine: "9,70 L13,70 L12,90 L8,90 Z",
+    extras: `<path d="M3.2,104 C4,96 9,94 16,95 L60,101 Q72,103 73,113 L74,146 H2 Z" fill="#dc3a2c"/><rect x="6" y="113" width="26" height="29" fill="#fbfaf5"/><path d="M8,118 H30 M8,122 H26 M8,126 H29 M8,130 H24 M8,134 H28 M8,138 H25" stroke="#3a3a3a" stroke-width="1"/>
+      <path d="M36,110 Q50,105 64,111 V125 Q50,130 36,125 Z" fill="#3c9444" stroke="#fff" stroke-width="1"/>`,
+    print: () => words(50, [["island", 116.5, 6.6, 18, "#fff"], ["FARMS", 123.5, 7, 23, "#fff"], ["4 L", 140, 9, 0, "#fff"]]) + words(19, [["3.25%", 110.5, 8, 22, "#fff"]]),
+    lidSvg: id => cap(id, 31, 4, 28, 13, "#d8322b", 14),
+  },
+  "Worcestershire Bottle": {
+    body: flask(40, 124, 6.5, 17, 30, 68), top: 32, bottom: 122, shine: "6,66 L8.5,64 L8.5,71 L6,71 Z",
+    extras: band(40, 74, 38, "#f6d911"),
+    print: () => words(20, [["no name", 83, 8, 27, "#1b1b1b"], ["Worcestershire", 94, 7.2, 34, "#2c7a3d"], ["sauce", 102, 7.2, 16, "#2c7a3d"]]),
+    lidSvg: id => cap(id, 12, 3, 16, 15, "#1d1d1f", 8),
+  },
+  // Only Goodness: a stack of rings up the neck.
+  "Cider Vinegar Bottle": {
+    body: "M15,18 L31,18 L31,22 L36,50 C37,57 44.5,58 44.5,67 L44.5,104 Q44.5,111 38,111 L8,111 Q1.5,111 1.5,104 L1.5,67 C1.5,58 9,57 10,50 L15,22 Z",
+    top: 24, bottom: 110, shine: "6,64 L8.5,63 L8.5,70 L6,70 Z",
+    extras: `<path class="jar-edge" style="stroke-width:.7;opacity:.7" d="${[27, 32, 37, 42, 47].map(y => `M${15 - (y - 22) * .18},${y} Q23,${y + 2.5} ${31 + (y - 22) * .18},${y}`).join(" ")}"/>${band(46, 71, 32, "#fbfaf5")}${band(46, 71, 13, "#2f8f45")}${band(46, 99, 4, "#c9302c")}<circle cx="5.5" cy="92" r="4" fill="#c9302c"/><circle cx="40.5" cy="92" r="4" fill="#c9302c"/>`,
+    print: () => words(23, [["ONLY GOODNESS", 79.5, 5.6, 36, "#fff"], ["apple cider", 90.5, 6, 25, "#c9302c"], ["vinegar", 97, 6, 18, "#c9302c"]]),
+    lidSvg: id => cap(id, 13, 3, 20, 15, "#f1f2f3", 11),
+  },
+  "Red Wine Vinegar Bottle": {
+    body: flask(42, 156, 7, 20, 36, 60, 4), top: 38, bottom: 154, shine: "6,62 L8.5,60 L8.5,80 L6,80 Z",
+    extras: band(42, 88, 46, "#efe7cf") + band(42, 88, 2, "#b08d3c") + band(42, 132, 2, "#b08d3c"),
+    print: () => words(21, [["FILIPPO", 99, 6.8, 26, "#2c4a2b"], ["BERIO", 106.5, 7.6, 26, "#2c4a2b"], ["Red Wine", 117, 6.6, 27, "#7a1420"], ["Vinegar", 124, 6.6, 22, "#7a1420"], ["500 ml", 130.5, 4.4, 0, "#444"]]),
+    lidSvg: id => cap(id, 12.5, 3, 17, 18, "#2b2b2d", 9),
+  },
+  // Great Value: a ribbed grip at the waist.
+  "Peanut Oil Bottle": {
+    body: "M21,17 L37,17 L37,24 C38,34 56.5,36 56.5,50 C56.5,60 51,62 51,70 C51,78 56.5,80 56.5,88 L56.5,142 Q56.5,149 50,149 L8,149 Q1.5,149 1.5,142 L1.5,88 C1.5,80 7,78 7,70 C7,62 1.5,60 1.5,50 C1.5,36 20,34 21,24 Z",
+    top: 28, bottom: 148, shine: "7,48 L9.5,46 L9.5,56 L7,56 Z",
+    extras: `<path class="jar-edge" style="stroke-width:.9;opacity:.6" d="${[16, 24, 34, 42].map(x => `M${x},61 Q${x + 2},70 ${x},79`).join(" ")}"/>${band(58, 93, 44, "#b9531f")}<rect x="6" y="97" width="46" height="13" rx="2" fill="#fbfaf5"/>`,
+    print: () => words(29, [["Great Value", 106.5, 8, 40, "#1f4f9e"], ["PEANUT OIL", 121, 8, 42, "#fff"], ["HUILE D'ARACHIDE", 130, 5, 42, "#fbe3cf"]]),
+    lidSvg: id => cap(id, 19, 3, 20, 15, "#c4571e", 11),
+  },
+  "Michiu Bottle": {
+    body: flask(46, 154, 7, 20, 36, 66), top: 38, bottom: 152, shine: "6,68 L8.5,66 L8.5,80 L6,80 Z",
+    extras: `${band(46, 86, 50, "#e2695f")}<rect x="6" y="90" width="34" height="32" rx="3" fill="#f8ead3"/><path d="M11,118 Q8,106 12,95 M12,95 l-2.5,3 M12,95 l2,4 M10.5,102 l-3,2 M10.5,102 l3,2.5 M10,109 l-2.5,2 M10,109 l3,2" stroke="#e09a3c" stroke-width="1.2" fill="none"/>`,
+    print: () => words(26, [["米", 105, 14, 0, "#3a3f7a"], ["酒", 119, 14, 0, "#3a3f7a"]]) + words(23, [["MICHIU", 128, 5.6, 22, "#fff"], ["COOKING WINE", 134, 4.6, 32, "#fff"]]),
+    lidSvg: id => cap(id, 14, 4, 18, 17, "#d9dde0", 10),
+  },
+  "Rice Vinegar Bottle": {
+    body: flask(52, 148, 8, 19, 32, 62), top: 34, bottom: 146, shine: "7,64 L9.5,62 L9.5,72 L7,72 Z",
+    extras: `${band(52, 76, 34, "#fbfaf5")}${band(52, 110, 20, "#86bf3a")}${band(52, 107, 8, "#7a5a33")}<g fill="#b9963f"><rect x="20" y="79" width="12" height="2"/><rect x="20" y="82" width="12" height="2"/><circle cx="26" cy="87" r="2.2"/></g>`,
+    print: () => words(26, [["mizkan", 96.5, 10, 34, "#1b1b1b"], ["RICE VINEGAR", 104.5, 6.4, 41, "#5a9a22"], ["NATURAL", 113.3, 5.4, 24, "#fff"], ["710 ml", 126, 5, 0, "#1b1b1b"]]),
+    lidSvg: id => cap(id, 15.5, 4, 21, 16, "#eef0f1", 12),
+  },
+  "Chinkiang Bottle": {
+    body: flask(42, 146, 6.5, 17, 34, 66), top: 36, bottom: 144, shine: "6,68 L8.5,66 L8.5,80 L6,80 Z",
+    extras: `<path d="M12.8,47 L21,52 L29.2,47 L32,54 L21,62 L10,54 Z" fill="#f2cf1d" stroke="#b3202a" stroke-width=".8"/>${band(42, 86, 46, "#f2cf1d")}<path d="M12,88 H30 L28,97 H14 Z" fill="#b3202a"/>`,
+    print: () => words(21, [["恒順", 95.3, 7, 0, "#fbe9a0"], ["镇江香醋", 109, 9, 35, "#b3202a"], ["CHINKIANG", 118, 6.6, 35, "#1b1b1b"], ["VINEGAR", 125, 6.2, 28, "#1b1b1b"], ["550 ml", 130.5, 4, 0, "#444"]]),
+    lidSvg: id => cap(id, 13, 3, 16, 15, "#f0cf2a", 8),
+  },
+  // Cape Herb & Spice: a slim cream tin.
+  "Smoked Paprika Tin": {
+    body: rr(2, 38, 32, 61, 2), top: 46, bottom: 94, window: [28.2, 46, 3.4, 48], headroom: 31,
+    skin: id => `<path d="${rr(2, 38, 32, 61, 2)}" fill="#f3ead6"/><rect x="2" y="96.5" width="32" height="2.5" rx="1" fill="url(#${id}l)"/>
+      ${words(15, [["Cape Herb", 47.5, 4.6, 20, "#1b1b1b"], ["SMOKED", 56, 6.2, 22, "#1b1b1b"], ["PAPRIKA", 62.5, 6.2, 23, "#1b1b1b"], ["75 g", 93.5, 4.4, 0, "#1b1b1b"]])}
+      <path d="M7,76 C8,69 14,66 20,67 C24,68 25,72 22,75 C18,79 11,80 7,76 Z" fill="#b8202a"/><path d="M21,67.5 q2,-3 4.5,-2.5" stroke="#5c8a3a" stroke-width="1.3" fill="none"/><path d="M5,86 Q15,73 25,86 Z" fill="#9c1f1c"/>`,
+    lidSvg: id => cap(id, 1.5, 33, 33, 6.5, "#b8202a", 14),
+  },
+  "Vegenaise Jar": {
+    body: flask(46, 100, 18, 41, 44, 52, 8), top: 44, bottom: 98, shine: "0,0", headroom: 28,
+    extras: `${band(46, 55, 30, "#f6efcf")}<path d="M1.5,55 H44.5 V60 Q34,56 23,60 Q12,64 1.5,59 Z" fill="#8fbf3a"/><path d="M1.5,55 H18 Q10,62 1.5,61 Z" fill="#ee9a2e"/>${band(46, 82.5, 2.5, "#c9302c")}<rect x="5" y="61" width="36" height="7" rx="1.5" fill="#23304f"/>`,
+    print: () => words(23, [["Earth Island", 66.3, 5.4, 30, "#fff"], ["VEGENAISE", 77, 7.4, 38, "#1b1b1b"], ["355 ml", 81.5, 3.8, 0, "#444"]]),
+    lidSvg: id => cap(id, 3.5, 30, 39, 12, "#e0562a", 22),
+  },
+  "Furikake Jar": {
+    body: "M3.5,42 L30.5,42 L29,95 Q28.8,99 25,99 L9,99 Q5.2,99 5,95 Z", top: 44, bottom: 98, shine: "0,0", headroom: 33,
+    extras: `<path d="M3.9,54 H30.1 L29.3,84 H4.7 Z" fill="#f4e7b4"/><path d="M3.9,54 H30.1 L29.7,68 Q17,72 4.3,68 Z" fill="#1f9a8f"/><path d="M8,82 q4,-5 9,-4 q6,-1 9,4 Z" fill="#8a4a2a"/><path d="M10,81 l2,-1.5 M16,79.5 l2,1 M21,81 l2,-1" stroke="#2e3a24" stroke-width="1"/>`,
+    print: () => words(17, [["瀬戸の香", 61, 5.8, 21, "#1b1b1b"], ["FURIKAKE", 67, 5, 21, "#fff"], ["RICE SEASONING", 75.5, 3.6, 21, "#1b1b1b"]]),
+    lidSvg: id => `<rect x="1.5" y="35" width="31" height="7.5" rx="2" fill="url(#${id}w)" stroke="#9aa2aa" stroke-width=".5" opacity=".92"/><line class="jar-seal" x1="3" y1="39.5" x2="31" y2="39.5"/>`,
+  },
+  // Morton & Bassett: clear glass printed in white, so the spice shows through.
+  "Star Anise Jar": {
+    body: flask(32, 100, 12.5, 43, 46, 50, 5), top: 46, bottom: 98, shineX: 4, headroom: 32,
+    extras: `<circle cx="16" cy="69" r="8.5" fill="rgba(20,14,10,.45)" stroke="#fff" stroke-width=".8"/>`,
+    print: () => words(16, [["M&amp;B", 70.5, 6, 0, "#fff"], ["SPICES", 74.5, 3, 9, "#fff"], ["MORTON &amp; BASSETT", 88, 3.8, 25, "#fff"]]),
+    lidSvg: id => `<rect x="1.8" y="34" width="28.4" height="9.5" rx="1.8" fill="#9c2636"/><rect x="1.8" y="34" width="28.4" height="9.5" rx="1.8" fill="url(#${id}s)" stroke="#5c101c" stroke-width=".5"/>`,
+  },
+  "Tajin Bottle": {
+    body: "M12,19 L26,19 L26,25 C26,30 35,30 36,37 C36.8,43 34,44 34,49 L34,72 C34,77 36.5,80 36.5,86 L36.5,101 Q36.5,107 31,107 L7,107 Q1.5,107 1.5,101 L1.5,86 C1.5,80 4,77 4,72 L4,49 C4,44 1.2,43 2,37 C3,30 12,30 12,25 Z",
+    top: 29, bottom: 106, shineX: 6, 
+    extras: `<path d="M4,48 H34 V75 H4 Z" fill="#c9282d"/><path d="M4,48 H34 V54 L4,64 Z" fill="#2f9a45"/><path d="M8,90 h22 M8,94 h22 M8,98 h22" stroke="rgba(255,255,255,.28)" stroke-width="1"/>`,
+    print: () => words(19, [["Tajín", 65, 11, 25, "#fff"], ["CLÁSICO", 72, 4.8, 17, "#fbe9a0"]]),
+    lidSvg: id => cap(id, 10, 4, 18, 15.5, "#43b02a", 9),
+  },
+  // The Aji-no-moto panda: a round face under a red shaker top.
+  "Ajinomoto Panda": {
+    body: "M4.5,60 L25.5,60 L25.5,67 C25.5,69.5 24.5,70.5 25.5,72 C30.5,77 30.5,91 23.5,97 Q21.5,99 18.5,99 L11.5,99 Q8.5,99 6.5,97 C-.5,91 -.5,77 4.5,72 C5.5,70.5 4.5,69.5 4.5,67 Z",
+    top: 62, bottom: 98, shine: "0,0", headroom: 44,
+    extras: `<g fill="#d8262e"><ellipse cx="8.7" cy="82.5" rx="4.4" ry="3.1" transform="rotate(-32 8.7 82.5)"/><ellipse cx="21.3" cy="82.5" rx="4.4" ry="3.1" transform="rotate(32 21.3 82.5)"/><ellipse cx="15" cy="89" rx="1.7" ry="1"/></g><g fill="#fff"><circle cx="10" cy="83" r=".8"/><circle cx="20" cy="83" r=".8"/></g><path d="M10.5,90.5 Q15,94 19.5,90.5" stroke="#d8262e" stroke-width=".8" fill="none"/>`,
+    print: () => words(15, [["AJI-NO-MOTO", 67, 4.2, 19, "#ff6a6e"]]),
+    lidSvg: id => `<rect x="4" y="46" width="22" height="14.5" rx="1.8" fill="#d8262e"/><rect x="11" y="48.5" width="13" height="4" rx=".8" fill="#9c1620"/><rect x="4" y="46" width="22" height="14.5" rx="1.8" fill="url(#${id}s)" stroke="#8a1018" stroke-width=".5"/>`,
+  },
+  "Ground Cloves Jar": {
+    body: rr(2, 65, 28, 34, 4), top: 67, bottom: 98, shine: "0,0", headroom: 54,
+    extras: `<rect x="2" y="70.5" width="28" height="22.5" fill="#d93a30"/><path d="M12.5,77.5 V74 L16,71.5 L19.5,74 V77.5 Z" fill="#1b1b1b"/><g fill="#6b3f22"><path d="M23,91.5 l3,-6 1.5,.8 -3,6 Z"/><circle cx="27" cy="84.8" r="1.6"/></g>`,
+    print: () => words(16, [["CLUB", 76.6, 2.8, 6, "#fff"], ["Ground", 83.5, 5.4, 16, "#fff"]]) + words(13, [["Cloves", 89.5, 5.4, 16, "#fff"]]),
+    lidSvg: id => `<rect x="1" y="56" width="30" height="10" rx="2.5" fill="#d3222f"/><line x1="1.5" y1="61.5" x2="30.5" y2="61.5" stroke="#8a1018" stroke-width=".6"/><rect x="1" y="56" width="30" height="10" rx="2.5" fill="url(#${id}s)" stroke="#8a1018" stroke-width=".5"/>`,
+  },
+  "Umami Jar": {
+    body: flask(30, 100, 11.5, 43, 46, 52, 4), top: 47, bottom: 98, shine: "0,0", headroom: 32,
+    extras: `${band(30, 56, 34, "#e9e1ca")}<path d="M1.5,58 H28.5 M1.5,88 H28.5" stroke="#2b3550" stroke-width=".6"/>`,
+    print: () => words(15, [["TRADER JOE'S", 62.5, 3.4, 18, "#8a6242"], ["MUSHROOM", 68.8, 5.2, 23, "#8a6242"], ["&amp; COMPANY", 74.3, 4.8, 22, "#8a6242"], ["UMAMI", 82, 7, 22, "#6b4526"], ["60 g", 86.8, 3.4, 0, "#8a6242"]]),
+    lidSvg: id => `<rect x="1.8" y="34" width="26.4" height="9.5" rx="1.8" fill="#b8917a"/><rect x="1.8" y="34" width="26.4" height="9.5" rx="1.8" fill="url(#${id}s)" stroke="#6b4a38" stroke-width=".5"/>`,
+  },
+  "Montreal Chicken Jar": {
+    body: "M5,31 L31,31 L31,34 C31,37 34,38 34,42 L33,46 L33,78 C33,83 34.5,86 34.5,90 L34.5,94 Q34.5,99 30,99 L6,99 Q1.5,99 1.5,94 L1.5,90 C1.5,86 3,83 3,78 L3,46 L2,42 C2,38 5,37 5,34 Z",
+    top: 36, bottom: 98, shine: "0,0", headroom: 15,
+    extras: `<rect x="3" y="46" width="30" height="34" fill="#1d1a1a"/><path d="M12.5,54.5 V50 L18,46.8 L23.5,50 V54.5 Z" fill="#c9282d"/><path d="M3,64 L33,60 V67 H3 Z" fill="#c8742c"/><rect x="3" y="67" width="30" height="13" fill="#1f7a43"/>`,
+    print: () => words(18, [["CLUB", 53.3, 3.4, 8, "#fff"], ["LA GRILLE", 62.5, 6.6, 27, "#fff"], ["MONTREAL", 73, 5, 24, "#fff"], ["CHICKEN", 78.3, 5, 21, "#fff"]]),
+    lidSvg: id => cap(id, 3, 17, 30, 14.5, "#1d1d1f", 15),
+  },
+  // Three little bottles in a pink box, a row of iced cookies on the front.
+  "Food Colour Box": {
+    body: "M2,48 L9,42 L56,42 L56,93 L49,99 L2,99 Z", top: 53, bottom: 94, window: [43, 53, 3.6, 41], shine: "0,0", headroom: 38,
+    skin: () => `<path d="M2,48 L9,42 L56,42 L56,93 L49,99 L2,99 Z" fill="#f3cfc0"/><path class="pack-dark" style="opacity:.6" d="M49,48 L56,42 V93 L49,99 Z"/><path class="pack-light" d="M2,48 L9,42 L56,42 L49,48 Z"/><path class="pack-fold" d="M2,48 H49 V99"/>
+      <path d="M17,58 V53 L22.5,49.8 L28,53 V58 Z" fill="#c9282d"/>${words(22.5, [["CLUB", 56.5, 3.4, 8, "#fff"], ["Food Colour", 66, 7, 34, "#1b1b1b"], ["COLORANT ALIMENTAIRE", 71.5, 3.6, 35, "#1b1b1b"], ["3 × 15 ml", 96, 3.8, 0, "#1b1b1b"]])}
+      <g stroke="#b9793f" stroke-width="1">${["#d8262e", "#ee7d2a", "#f0c92a", "#5aa03c", "#3a86c8"].map((c, i) => `<circle cx="${8 + i * 7.3}" cy="83" r="5" fill="${c}"/>`).join("")}</g>`,
+    lidSvg: () => "",
+  },
+  "Yogurt Tub": {
+    body: "M3,20 L77,20 L71.5,94 Q71,99 66,99 L14,99 Q9,99 8.5,94 Z", top: 30, bottom: 93, window: [64, 30, 4, 63], headroom: 9,
+    skin: () => `<path class="pack-white" d="M3,20 L77,20 L71.5,94 Q71,99 66,99 L14,99 Q9,99 8.5,94 Z"/><rect x="20" y="29" width="30" height="9" fill="#1b1b1d"/><path d="M14,50 Q9,62 17,74 M56,50 Q61,62 53,74" stroke="#2f8f45" stroke-width="2.2" stroke-dasharray="3 1.3" fill="none"/>
+      ${words(35, [["KIRKLAND", 35.8, 6.4, 26, "#fff"], ["organic", 46, 5, 0, "#333"], ["GREEK", 55, 9, 28, "#1f7a43"], ["YOGURT", 63.5, 9, 34, "#1f7a43"], ["YOGOURT GREC", 71.5, 5.6, 32, "#1f7a43"], ["1.36 kg", 88, 5.4, 0, "#333"]])}`,
+    lidSvg: id => `<rect x="1" y="11" width="78" height="9.5" rx="2.5" fill="url(#${id}w)" stroke="#9aa2aa" stroke-width=".5"/><line class="jar-seal" x1="3" y1="17" x2="77" y2="17"/>`,
+  },
+  // Better Than Bouillon: the paste shows above and below the label.
+  "Bouillon Jar": {
+    body: flask(58, 100, 25, 44, 47, 52, 8), top: 47, bottom: 98, shine: "0,0", headroom: 31,
+    extras: `${band(58, 56, 32, "#1d1a16")}${band(58, 56, 2.5, "#d9b441")}${band(58, 85.5, 2.5, "#d9b441")}<ellipse cx="29" cy="79.5" rx="20" ry="5.5" fill="#f2e6c0"/><g><ellipse cx="20" cy="79" rx="5" ry="2.6" fill="#c9302c"/><ellipse cx="29" cy="80.5" rx="5" ry="2.6" fill="#e0a526"/><ellipse cx="38" cy="79" rx="5" ry="2.6" fill="#4a8a3a"/></g>`,
+    print: () => words(29, [["BETTER THAN", 65.5, 6.6, 42, "#f6e7b0"], ["BOUILLON", 73, 7.8, 44, "#f6e7b0"]]),
+    lidSvg: id => cap(id, 2.5, 33, 53, 11.5, "#c9a63c", 30),
+  },
   "Spice Jar": {
     body: "M5,46 L5,44 L25,44 L25,46 Q28,46 28,50 L28,96 Q28,99 25,99 L5,99 Q2,99 2,96 L2,50 Q2,46 5,46 Z",
     lid: { x: 3, y: 36.5, w: 24, h: 8, rx: 1.5 }, ridges: "v", top: 47, bottom: 98, shineX: 5, headroom: 35,
