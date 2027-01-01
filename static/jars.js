@@ -152,7 +152,7 @@ const JAR_SHAPES = {
   // Le Creuset mill, ~20 cm: knob, ball top, waisted body with rings, blue fading to navy.
   "Blueberry Mill": {
     body: "M10.5,37 L25.5,37 C25.5,50 25.2,58 29,68 C31.5,75 30,82 28.5,87 L33,99 L34,116 Q34,119 31,119 L5,119 Q2,119 2,116 L3,99 L7.5,87 C6,82 4.5,75 7,68 C10.8,58 10.5,50 10.5,37 Z",
-    top: 42, bottom: 92, window: [16, 42, 4, 50], labelY: [66, 92],
+    top: 42, bottom: 92, window: [16, 42, 4, 50], labelY: [96, 120], labelW: 28,
     skin: id => `<path d="M10.5,37 L25.5,37 C25.5,50 25.2,58 29,68 C31.5,75 30,82 28.5,87 L33,99 L34,116 Q34,119 31,119 L5,119 Q2,119 2,116 L3,99 L7.5,87 C6,82 4.5,75 7,68 C10.8,58 10.5,50 10.5,37 Z" fill="url(#${id}u)"/>
       <g fill="url(#${id}u)" stroke="#101d38" stroke-width=".5"><rect x="6.4" y="86.5" width="23.2" height="4.6" rx="2.3"/><rect x="5.2" y="91" width="25.6" height="4.6" rx="2.3"/><rect x="4" y="95.5" width="28" height="4.6" rx="2.3"/></g>`,
     lidSvg: id => `<path d="M15.6,3 L20.4,3 L19.4,6 L19.4,9 L16.6,9 L16.6,6 Z" fill="#c9ced4" stroke="#6f7882" stroke-width=".5"/>
