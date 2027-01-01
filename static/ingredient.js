@@ -507,7 +507,9 @@ function editIngredient(id) {
 // ── add-ingredient wizard ───────────────────────────────────────────────────
 ACT["add-ing"] = el => addIngredient({ name: el.dataset.name || "", space: el.dataset.space, loc: el.dataset.loc ? +el.dataset.loc : null });
 
-function addIngredient({ name = "", space = null, loc = null } = {}) {
+// ``scan`` {code, product, note, done}: opened by the scanner, which already
+// looked the code up. ``done(ingredient or null)`` runs when this closes.
+function addIngredient({ name = "", space = null, loc = null, scan = null } = {}) {
   const st = {
     claude: new Set(),                           // what to ask Claude to do, see REQUESTS in claude_notes.py
     step: 1, q: name, results: { generic: [], products: [] }, pick: null,
@@ -520,7 +522,8 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     },
   };
   if (!space) st.places.kitchen.on = true;
-  const m = openModal("", { wide: true });
+  let saved = null;
+  const m = openModal("", { wide: true, onClose: scan && (() => scan.done(saved)) });
   let picker = null, timer = null, seq = 0;
 
   const stepsBar = () => `<div class="steps">${["1 Find it", "2 Details & picture", "3 Where it lives"].map((s, i) =>
@@ -573,8 +576,9 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
       else await api("POST", `/api/ingredients/${iid}/stock`, { space: space || "pantry", location_id: space ? loc : null, packs: 1, container: hit.container || "", container_qty: hit.quantity || "" });
       if (!hasCode(ing, st.code)) await api("PATCH", `/api/ingredients/${iid}`, { barcodes: [ing.barcodes, st.code].filter(Boolean).join() });
     });
+    saved = ing;
     closeModal(m);
-    toast(`Added a packet of ${ing.name}`, { actions: [{ label: "Open", run: () => showIngredient(iid) }, { label: "📷 Another", run: () => addIngredient({ space, loc }) }] });
+    if (!scan) toast(`Added a packet of ${ing.name}`, { actions: [{ label: "Open", run: () => showIngredient(iid) }, { label: "📷 Another", run: () => addIngredient({ space, loc }) }] });
   }
 
   const isCode = q => /^[\d\s-]{8,}$/.test(q.trim());
@@ -758,8 +762,9 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
       const stock = ["kitchen", "pantry"].filter(s => st.places[s].on).map(s => ({ space: s, ...st.places[s] }));
       const ing = await api("POST", "/api/ingredients", { ...st.d, color: st.color, form: st.form, image, stock, claude: [...st.claude] });
       await refresh();
+      saved = ing;
       closeModal(m);
-      toast(`Added ${ing.name}`, { actions: [{ label: "Open", run: () => showIngredient(ing.id) }, { label: "+ Another", run: () => addIngredient({ space, loc }) }] });
+      if (!scan) toast(`Added ${ing.name}`, { actions: [{ label: "Open", run: () => showIngredient(ing.id) }, { label: "+ Another", run: () => addIngredient({ space, loc }) }] });
     } catch (e) {
       toast(e.message, { err: true });
       btn.disabled = false; btn.textContent = "✓ Try again";
@@ -819,6 +824,11 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     else if (e.target.dataset.k) p[e.target.dataset.k] = e.target.dataset.k === "location_id" ? (+e.target.value || null) : e.target.value;
   });
 
+  if (scan) {
+    st.code = scan.code; st.codeHit = scan.product; st.codeNote = scan.note;
+    if (space === "pantry") { st.places.pantry.packs = 1; st.places.pantry.location_id = +localStorage.getItem("scanShelf") || null; }
+    if (scan.product) { st.results.products = [scan.product]; st.q = scan.product.name; return choose("products", 0); }
+  }
   step1();
   if (name) search();
 }

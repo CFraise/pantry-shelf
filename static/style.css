@@ -52,6 +52,7 @@ label.field > input, label.field > select, label.field > textarea { text-transfo
 .banner-track button { flex-shrink: 0; width: 88px; height: 88px; border: 0; border-radius: 10px; overflow: hidden;
   background: var(--tile-bg); opacity: .8; transition: opacity .2s, transform .2s; padding: 6px; }
 .banner-track button:hover { opacity: 1; transform: translateY(-2px); }
+.banner-track button.recipe { padding: 0; }
 .banner-track img { width: 100%; height: 100%; object-fit: contain; display: block; }
 @keyframes scroll-banner { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .banner-track { animation: none; } }
@@ -729,6 +730,20 @@ svg.jar.none-left { opacity: .4; filter: grayscale(.8); }
 .scan-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .scan-box { border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .scan-box .row { flex-wrap: wrap; }
+.scan-view { display: flex; flex-direction: column; gap: 12px; }
+.scan-cam { position: relative; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; max-height: 56vh; }
+.scan-cam[hidden] { display: none; }
+.scan-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-aim { position: absolute; inset: 28% 12%; border: 2px solid var(--gold); border-radius: 12px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .3); }
+.scan-tip { font-size: .85rem; text-align: center; }
+.scan-big { justify-content: center; padding: 18px; font-size: 1.1rem; }
+.scan-done { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border: 1px solid var(--green); border-radius: 10px; padding: 8px 10px; }
+.scan-done span { flex: 1; min-width: 140px; } .scan-done:empty { display: none; }
+.scan-spot { font-size: .88rem; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.scan-new { display: flex; gap: 12px; align-items: center; } .scan-new small { display: block; }
+.scan-new img { width: 72px; height: 72px; object-fit: contain; background: #fff; border-radius: 10px; }
+.scan-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.scan-pair .btn { flex-direction: column; padding: 12px 6px; } .scan-pair small { font-weight: 400; font-size: .75rem; }
 .btn.busy { opacity: .6; pointer-events: none; }
 /* see-through plastic and green glass */
 .tint-milk .jar-glass { fill: rgba(235, 240, 242, .2); } .tint-milk .jar-tint { fill: rgba(240, 244, 246, .13); }

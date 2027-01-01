@@ -378,7 +378,7 @@ def update_stock(sid: int, body: dict) -> dict:
         body = _sync_packs(body, s["packs"])
         _update(c, "stock", sid, body, STOCK_FIELDS)
         c.execute("UPDATE stock SET updated_at = ? WHERE id = ?", (db.now(), sid))
-        if "level" in body and body.get("packs") is None:
+        if "level" in body and body.get("packs") is None and not body.get("undo"):
             _note_refill(c, sid, s["ingredient_id"], s["level"], _level(body["level"]))
     koi_mirror.push(s["ingredient_id"])
     return get_ingredient(s["ingredient_id"])

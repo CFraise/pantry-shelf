@@ -457,12 +457,15 @@ const backBtn = (to, label = "‹ Back") => `<button class="back" data-go="${to}
 // ── banner ──────────────────────────────────────────────────────────────────
 let bannerReady = false;
 function buildBanner() {
-  const withPics = S.ingredients.filter(i => i.image && !i.archived);
-  if (withPics.length < 4) return;
-  const pick = withPics.sort(() => Math.random() - .5).slice(0, 40);
+  const some = list => list.sort(() => Math.random() - .5).slice(0, 24);
+  const pick = [
+    ...some(S.ingredients.filter(i => i.image && !i.archived)).map(i => [`data-act="ing" data-id="${i.id}"`, i.name, i.image]),
+    ...some(S.recipes.filter(r => r.image)).map(r => [`data-go="#/recipes/${r.id}" class="recipe"`, r.title, r.image]),
+  ].sort(() => Math.random() - .5);
+  if (pick.length < 4) return;
   const track = $("#banner-track");
-  track.innerHTML = [...pick, ...pick].map(i =>
-    `<button data-act="ing" data-id="${i.id}" title="${esc(i.name)}"><img src="${imgSrc(i.image)}" alt=""></button>`).join("");
+  track.innerHTML = [...pick, ...pick].map(([to, name, image]) =>
+    `<button ${to} title="${esc(name)}"><img src="${imgSrc(image)}" alt="" ${to.includes("recipe\"") ? `style="object-fit:cover"` : ""}></button>`).join("");
   track.style.animationDuration = Math.round(pick.length * 96 / 35) + "s";
   bannerReady = true;
 }
@@ -510,6 +513,7 @@ route(/^\/$/, () => {
       <span class="cap"><span class="label">What's for Dinner?</span><br><span class="sub">Help me decide</span></span></button>
   </div>
   <div class="quick-row">
+    <button class="btn primary" data-act="scan">📷 Scan barcode</button>
     <button class="btn primary" data-act="add-ing">+ Add ingredient</button>
     <button class="btn red" data-go="#/low">⚠️ Running low <span class="count ${low.length ? "" : "zero"}">${low.length}</span></button>
     <button class="btn amber" data-go="#/putaway">📦 Put away <span class="count ${S.putaway.length ? "" : "zero"}">${S.putaway.length}</span></button>

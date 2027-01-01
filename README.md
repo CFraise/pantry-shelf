@@ -13,11 +13,16 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
 ## Features
 
 ### Home
-- A scrolling banner of ingredient pictures (tap one to open it).
+- A scrolling banner of ingredient and recipe pictures (tap one to open it).
 - **Search** for any ingredient or recipe. Each result shows where it lives
   and how full each spot is. If nothing matches, you can add it from there.
 - Big buttons: **Kitchen**, **Pantry**, **Grocery List**, **Recipes**, **Meal Plan**, **What's for Dinner?**, with
   warning counts for anything running low.
+- **📷 Scan barcode** is for things coming and going. Something you have: mark it empty (or use
+  one of a counted stack), or add packets to the pantry. Something new: add it as a kitchen
+  ingredient or a pantry item, or pick what it is from what you have, and the barcode is saved
+  with it. Then the camera is back for the next one. The camera is live over https; over
+  plain http each scan is a photo.
 - Quick buttons: **+ Add ingredient**, **Running low**, **Put away**, **Duplicates**.
 
 ### Kitchen: areas › shelves › ingredients
@@ -332,6 +337,7 @@ static/
   places.js       Kitchen / Pantry / bins, location editor
   photos.js       Fits ingredient photos to the dark page: removes white backgrounds, frames the rest
   ingredient.js   Ingredient card, add wizard, image picker, add-to-grocery
+  scan.js         Scanner on the home page (things coming and going)
   lists.js        Running low, put away, duplicates, grocery lists
   recipes.js      Recipe book, import/photo/browse/paste, editor
   units.js        Scaling and US ↔ metric conversion
