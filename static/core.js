@@ -239,6 +239,14 @@ const lvlClass = l => l <= 1 ? "crit" : l <= 2 ? "low" : "";
 const lvlFlag = l => l === 0 ? "EMPTY" : l <= 1 ? "10%" : l <= 2 ? "LOW" : "";
 const lvlBar = l => `<div class="lvl ${lvlClass(l)}"><i style="width:${l * 10}%"></i></div>`;
 const pctTag = l => `<span class="pct-tag ${lvlClass(l)}">${l === 0 ? "Empty" : l * 10 + "%"}</span>`;
+// A spot holding unopened packets shows how many instead of how full.
+function packText(st) {
+  const J = JARS[st.container], w = J?.pack ? st.container.split(" ").pop().toLowerCase() : "packet";
+  return st.packs ? `${st.packs} ${w}${st.packs === 1 ? "" : w === "box" ? "es" : "s"}` : "None left";
+}
+const stText = st => st.packs == null ? `${st.level * 10}%` : packText(st);
+const stTag = st => st.packs == null ? pctTag(st.level) : `<span class="pct-tag ${lvlClass(st.level)}">${packText(st)}</span>`;
+const lowestSpot = ing => ing.stock.reduce((a, b) => (!a || b.level < a.level ? b : a), null);
 // Best level across an ingredient's spots (what "do we have it" means for recipes).
 const bestLevel = ing => ing.stock.length ? Math.max(...ing.stock.map(s => s.level)) : null;
 
@@ -263,12 +271,13 @@ function pic(ing) {
 // An ingredient tile. ``st`` = the stock row whose level to show (else the lowest).
 // ``vis`` = {cls, html} replaces the plain photo (see stockVisual in jars.js).
 function tile(ing, st, extra = "", vis = null) {
-  const lvl = st ? st.level : (ing.stock.length ? Math.min(...ing.stock.map(s => s.level)) : null);
+  st ||= lowestSpot(ing);
+  const lvl = st ? st.level : null;
   const cls = lvl == null ? "" : `${lvlClass(lvl)}${lvl === 0 ? " out" : ""}`;
   const flag = lvl == null ? "" : lvlFlag(lvl);
   return `<button class="tile ${cls} ${ing.archived ? "archived" : ""}" data-act="ing" data-id="${ing.id}" ${extra}>
     <div class="pic ${vis ? vis.cls : ""}">${vis ? vis.html : pic(ing)}${flag ? `<span class="flag">${flag}</span>` : ""}</div>
-    ${lvl == null ? "" : lvlBar(lvl)}
+    ${lvl == null ? "" : st.packs == null ? lvlBar(lvl) : `<span class="pack-n">${packText(st)}</span>`}
     <span class="name">${esc(ing.name)}</span></button>`;
 }
 
@@ -534,7 +543,7 @@ function searchMatches(q, space = "") {
 }
 
 function ingRow(ing, extraActs = "") {
-  const spots = ing.stock.length ? ing.stock.map(s => `${esc(locPath(s.location_id))} ${pctTag(s.level)}`).join("<br>")
+  const spots = ing.stock.length ? ing.stock.map(s => `${esc(locPath(s.location_id))} ${stTag(s)}`).join("<br>")
     : "Not placed anywhere";
   const minL = ing.stock.length ? Math.min(...ing.stock.map(s => s.level)) : 10;
   return `<div class="row clickable ${lvlClass(minL)}" data-act="ing" data-id="${ing.id}">

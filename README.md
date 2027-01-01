@@ -44,7 +44,13 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
   - where it lives (change it with a drop-down)
   - a 0–10 level meter (tap a segment), plus **Full** / **Empty** buttons
   - container type and size; for the pantry, refill quantity and price to replace
-- **Add to grocery list**, **Archive**, **Edit details** (name, label name, brand, category,
+- **Unopened packets**: tap **Count packets** on a spot to keep a count ("2 tubs") instead of
+  a level. A spice can have its jar in the drawer and refills in the pantry. Taking one offers
+  to mark the jar full, and taking the last offers to add it to a grocery list; it's
+  also under **Running low** at zero.
+- **Store packaging**: tub, bag, box, can and bottle containers take their color from the
+  photo, with a strip down the side showing how full they are.
+- **Add to grocery list**, **Archive**, **Edit details** (name, label name, brand, category, barcodes,
   description, notes, picture, color, and each spot's location and container), **Delete**.
 - **Color**: a container's contents take their color from the photo. If it
   looks off, choose one in **Edit details** or while adding the ingredient; **Auto-detect** goes back to the photo's.
@@ -67,6 +73,11 @@ A three-step wizard:
    - [Open Food Facts](https://world.openfoodfacts.org/): packaged products
      with brands, sizes and front-of-pack photos (good Canadian and Kirkland coverage).
    Or just use the name as typed.
+   **📷 Scan barcode** opens the camera: take a photo of the barcode (it's read on the Pi and
+   not kept), or type the number into the search box. Name, brand, size and photo come from Open
+   Food Facts. If you already have it, you can add one more packet; if it looks like
+   something you have, you can add it as a refill. A code that isn't listed is saved with
+   the name you type.
 2. **Details & picture**: check the name, brand, category and description,
    then choose a picture from the search results, upload or take a photo, or
    paste an image URL (a web page's link works too, using its main picture).
@@ -99,7 +110,7 @@ add-to-list button and a Full button, and each section has **Add all to a list**
 
 ### Put away
 Lists what you bought and where each item lives (every spot). **Put away**
-sets that spot back to full. Items without a home get a drop-down to choose one.
+sets that spot back to full, or adds what you bought to a spot that counts packets. Items without a home get a drop-down to choose one.
 
 ### Duplicates
 - **Same thing, several spots**: one ingredient in two spots of the same
@@ -278,6 +289,7 @@ store.py          Business logic: snapshot, locations, ingredients/stock, lists,
 auth.py           Koillection-account login; every change needs it
 meals.py          Meal plan and cooking log
 paprika.py        Paprika export importer (background job)
+barcode.py        Reads a barcode from a photo (zxing-cpp) and looks it up
 photo.py          Reads a recipe out of photos (RapidOCR, in its own process)
 claude_notes.py   Notes and photos for Claude, plus the command that reads them
 db.py             SQLite schema + connection helpers

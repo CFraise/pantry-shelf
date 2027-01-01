@@ -36,7 +36,7 @@ function editTools(loc, { vertical = false } = {}) {
 function shelfMinis(list) {
   return list.map(({ ing, st }) => {
     const v = stockVisual(ing, st, { shelf: true });
-    return `<button class="mini ${lvlClass(st.level)} ${v.cls}" data-act="ing" data-id="${ing.id}" title="${esc(ing.name)} · ${st.level * 10}%" aria-label="${esc(ing.name)}, ${st.level * 10}%">${v.html}${st.level <= 1 ? `<span class="warn" style="top:calc(${lidTopPct(st.container)}% - 6px)">⚠</span>` : ""}</button>`;
+    return `<button class="mini ${lvlClass(st.level)} ${v.cls}" data-act="ing" data-id="${ing.id}" title="${esc(ing.name)} · ${stText(st)}" aria-label="${esc(ing.name)}, ${stText(st)}">${v.html}${st.level <= 1 ? `<span class="warn" style="top:calc(${lidTopPct(st.container)}% - 6px)">⚠</span>` : ""}</button>`;
   }).join("");
 }
 
@@ -64,7 +64,7 @@ route(/^\/kitchen$/, () => {
       <span style="font-size:2rem">+</span>New area</button>` : ""}
   </div>
   ${loose.length ? `<div class="section-title"><h2>Not placed yet</h2><span class="sub">In the kitchen, but no area chosen</span></div>
-    <div class="tiles">${loose.map(x => tile(x.ing, x.st)).join("")}</div>` : ""}`;
+    <div class="tiles">${loose.map(x => tile(x.ing, x.st, "", packVisual(x.ing, x.st))).join("")}</div>` : ""}`;
 });
 
 let zoomOrigin = null;
@@ -139,7 +139,7 @@ route(/^\/pantry$/, () => {
     ${ed || !shelves.length ? `<button class="btn" data-act="loc-new" data-space="pantry" data-kind="shelf" style="align-self:flex-start">+ New shelf</button>` : ""}
   </div>
   ${loose.length ? `<div class="section-title"><h2>Not placed yet</h2><span class="sub">In the pantry, but no shelf chosen</span></div>
-    <div class="tiles">${loose.map(x => tile(x.ing, x.st)).join("")}</div>` : ""}`;
+    <div class="tiles">${loose.map(x => tile(x.ing, x.st, "", packVisual(x.ing, x.st))).join("")}</div>` : ""}`;
 });
 
 function pantryShelf(s, ed) {
@@ -151,7 +151,7 @@ function pantryShelf(s, ed) {
     <div class="shelf-body" style="cursor:default">
       ${bins.map(b => binBox(b, ed)).join("")}
       ${ed ? `<button class="bin add" data-act="loc-new" data-space="pantry" data-kind="bin" data-parent="${s.id}">+ Bin</button>` : ""}
-      <div class="pantry-loose">${loose.map(x => tile(x.ing, x.st)).join("")}</div>
+      <div class="pantry-loose">${loose.map(x => tile(x.ing, x.st, "", packVisual(x.ing, x.st))).join("")}</div>
       ${!bins.length && !loose.length && !ed ? `<span class="hint">Empty shelf</span>` : ""}
       <button class="icon-btn" data-act="add-ing" data-space="pantry" data-loc="${s.id}" title="Add an ingredient to this shelf" style="align-self:center;font-size:1.2rem">+</button>
     </div>
@@ -189,7 +189,7 @@ route(/^\/pantry\/bin\/(\d+)$/, (p, id) => {
     <button class="btn primary" data-act="add-ing" data-space="pantry" data-loc="${bin.id}">+ Ingredient</button></div>
   <header class="page"><h1>📦 ${esc(bin.name)}</h1><p>${esc(shelf ? shelf.name : "")}${bin.subtitle ? " · " + esc(bin.subtitle) : ""}</p></header>
   ${searchBox({ space: "pantry" })}
-  ${items.length ? `<div class="tiles">${items.map(x => tile(x.ing, x.st)).join("")}</div>`
+  ${items.length ? `<div class="tiles">${items.map(x => tile(x.ing, x.st, "", packVisual(x.ing, x.st))).join("")}</div>`
     : `<div class="empty-note">This bin is empty.</div>`}</div>`;
 });
 

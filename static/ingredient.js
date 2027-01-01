@@ -11,6 +11,10 @@ function meter(st) {
     ${segs.join("")}<span class="pct">${st.level === 0 ? "Empty" : st.level * 10 + "%"}</span></div>`;
 }
 
+// − 2 tubs +, for a spot that counts unopened packets.
+const packStepper = st => `<div class="packs ${lvlClass(st.packs ? LMAX : 0)}"><button type="button" class="btn" data-step="-1" data-psid="${st.id ?? ""}" aria-label="One fewer" ${st.packs ? "" : "disabled"}>−</button>
+  <b>${packText(st)}</b><button type="button" class="btn" data-step="1" data-psid="${st.id ?? ""}" aria-label="One more">+</button></div>`;
+
 // ── detail modal ────────────────────────────────────────────────────────────
 ACT.ing = el => showIngredient(+el.dataset.id);
 
@@ -31,17 +35,19 @@ function showIngredient(id) {
   function stockRow(st) {
     const isP = st.space === "pantry";
     const ing = IX.ing.get(id);
-    const jar = jarSvg(st.container, { level: st.level, sid: st.id, img: ing.image, color: ing.color, form: ing.form,
-      title: `${st.container}, ${st.level * 10}% full. Tap to set the level.` });
+    const counted = st.packs != null;
+    const jar = jarSvg(st.container, { level: st.level, sid: counted ? null : st.id, img: ing.image, color: ing.color, form: ing.form, packs: st.packs,
+      title: counted ? `${st.container}, ${packText(st)}` : `${st.container}, ${st.level * 10}% full. Tap to set the level.` });
     const label = jar ? st.container_qty : [st.container, st.container_qty].filter(Boolean).join(" · ");
     return `<div class="stock-row ${lvlClass(st.level)}">
       ${jar || label ? `<div class="stock-jar ${jar ? "" : "text"}">${jar}${label ? `<div class="jar-size">${esc(label)}</div>` : ""}</div>` : ""}
       <div class="stock-main">
         <div class="where">📍 <select data-f="location_id" data-sid="${st.id}">${locOptions(st.space, st.location_id)}</select></div>
-        ${meter(st)}
+        ${counted ? packStepper(st) : meter(st)}
         <div class="stock-btns">
-          <button class="btn small green" data-full="${st.id}">Full</button>
-          <button class="btn small red" data-empty="${st.id}">Empty</button>
+          ${counted ? "" : `<button class="btn small green" data-full="${st.id}">Full</button>
+          <button class="btn small red" data-empty="${st.id}">Empty</button>`}
+          <button class="btn small" data-track="${st.id}" title="${counted ? "Show how full one container is" : "Count unopened packets instead of how full it is"}">${counted ? "📏 Use a level" : "🔢 Count packets"}</button>
           <span class="spacer"></span>
           <button class="btn small" data-delstock="${st.id}" title="Remove this spot">✕ Remove spot</button>
         </div>
@@ -61,7 +67,7 @@ function showIngredient(id) {
           <span class="spacer" style="flex:1"></span>
           <button class="btn small" data-addstock="${space}">+ ${rows.length ? "Another spot" : `Keep in ${label.toLowerCase()}`}</button></h3>
         ${rows.length ? rows.map(stockRow).join("") : `<span class="muted" style="font-size:.85rem">Not kept in the ${label.toLowerCase()}.</span>`}
-        ${rows.length > 1 ? `<span class="muted" style="font-size:.8rem">🔁 In ${rows.length} spots, could be consolidated (see Duplicates).</span>` : ""}</div>`;
+        ${rows.length > 1 && new Set(rows.map(s => s.packs == null)).size === 1 ? `<span class="muted" style="font-size:.8rem">🔁 In ${rows.length} spots, could be consolidated (see Duplicates).</span>` : ""}</div>`;
     };
     const onList = activeLists().filter(l => l.items.some(i => i.ingredient_id === id && !i.checked));
     const inPutaway = S.putaway.some(p => p.ingredient_id === id);
@@ -108,7 +114,7 @@ function showIngredient(id) {
   // brings back the server's version (or undoes it if the save failed).
   const patchStock = (sid, body) => {
     const st = body.level !== undefined && IX.ing.get(id)?.stock.find(s => s.id === +sid);
-    if (st) { st.level = body.level; draw(); }
+    if (st) { st.level = body.level; if (body.packs != null) st.packs = body.packs; draw(); }
     return act(() => api("PATCH", `/api/stock/${sid}`, body)).catch(e => { if (st) refresh(); throw e; });
   };
 
@@ -125,6 +131,21 @@ function showIngredient(id) {
       await patchStock(d.empty, { level: 0 });
       const ing = IX.ing.get(id);
       if (!onAnyList(id)) toast(`${ing.name} is empty.`, { actions: [{ label: "🛒 Add to list", cls: "blue", run: () => addToGrocery([{ ingredient_id: id, source: ing.stock.find(s => s.id === +d.empty)?.space }]) }] });
+      return;
+    }
+    if (d.track) {
+      const st = IX.ing.get(id).stock.find(s => s.id === +d.track);
+      return patchStock(d.track, { packs: st.packs == null ? (st.level ? 1 : 0) : null });
+    }
+    if (d.step) {
+      const ing = IX.ing.get(id), st = ing.stock.find(s => s.id === +d.psid), n = Math.max(0, st.packs + +d.step);
+      await patchStock(d.psid, { packs: n, level: n ? LMAX : 0 });
+      if (+d.step > 0) return;
+      // Opening one usually means topping up the container in use.
+      const jar = ing.stock.find(s => s.packs == null && s.level < LMAX), actions = [];
+      if (jar) actions.push({ label: `Fill the ${(jar.container || "container").toLowerCase()}`, cls: "green", run: () => act(() => api("PATCH", `/api/stock/${jar.id}`, { level: LMAX })) });
+      if (!n && !onAnyList(id)) actions.push({ label: "🛒 Add to list", cls: "blue", run: () => addToGrocery([{ ingredient_id: id, source: st.space }]) });
+      if (actions.length) toast(n ? `${packText({ ...st, packs: n })} of ${ing.name} left.` : `That was the last ${ing.name} packet.`, { actions });
       return;
     }
     if (d.delstock) {
@@ -326,6 +347,35 @@ function colorBox({ name, color, form, auto, container }) {
   });
 }
 
+// ── barcodes ────────────────────────────────────────────────────────────────
+// Opens the phone's camera app: a live view inside the page needs https.
+const scanButton = (cls = "") => `<label class="btn ${cls}">📷 Scan barcode<input type="file" accept="image/*" capture="environment" hidden data-scan></label>`;
+// The code in the photo just taken, or "" after saying why not.
+async function scanBarcode(input) {
+  const file = input.files[0];
+  input.value = "";                              // so the same photo can be tried again
+  if (!file) return "";
+  const btn = input.closest("label"), was = btn.firstChild.textContent;
+  btn.firstChild.textContent = "Reading…"; btn.classList.add("busy");
+  try {
+    const fd = new FormData();
+    fd.append("file", await shrinkPhoto(file), "barcode.jpg");
+    const { code } = await api("POST", "/api/barcode/read", fd);
+    if (!code) toast("Couldn't find a barcode in that photo. Get close, hold it flat and in focus, or type the number.", { err: true, ms: 7000 });
+    return code;
+  } catch (e) { toast(e.message, { err: true }); return ""; }
+  finally { btn.firstChild.textContent = was; btn.classList.remove("busy"); }
+}
+const hasCode = (ing, code) => (ing.barcodes || "").split(",").includes(code)
+  || (ing.source === "off" && (ing.source_ref || "").padStart(code.length, "0") === code);
+// Things you have whose whole name is in the product's: "Paprika" for "Smoked paprika 454 g".
+function likeProduct(name) {
+  const words = s => s.toLowerCase().replace(/\(.*?\)/g, "").match(/[a-zà-ÿ]+/g)?.map(w => w.replace(/s$/, "")) || [];
+  const has = new Set(words(name));
+  return S.ingredients.filter(i => { const w = words(i.name); return w.length && w.every(x => has.has(x)); })
+    .sort((a, b) => words(b.name).length - words(a.name).length).slice(0, 4);
+}
+
 // ── edit details ────────────────────────────────────────────────────────────
 function editIngredient(id) {
   const ing = IX.ing.get(id);
@@ -336,6 +386,8 @@ function editIngredient(id) {
     ${categoryField(ing.category)}
     <label class="field">Description<textarea name="description" rows="3">${esc(ing.description)}</textarea></label>
     <div style="margin-top:-4px"><button class="btn small" data-wiki>📖 Fill from Wikipedia</button></div>
+    <div><label class="field">Barcodes<input name="barcodes" value="${esc((ing.barcodes || "").replace(/,/g, ", "))}" placeholder="Scan or type the number" inputmode="numeric"></label>
+      <div class="scan-row" style="margin-top:6px">${scanButton("small")}</div></div>
     <label class="field">Notes<textarea name="notes" rows="2" placeholder="e.g. Buy the big Costco bag">${esc(ing.notes)}</textarea></label>
     ${ing.stock.length ? `<div class="edit-spots"><div class="clabel">Where it lives</div>${ing.stock.map(st => `
       <div class="edit-spot" data-spot="${st.id}">
@@ -389,6 +441,11 @@ function editIngredient(id) {
     const gone = b.closest("[data-spot]").classList.toggle("gone");
     b.textContent = gone ? "↩ Keep this spot" : "✕ Remove spot";
   });
+  m.el.addEventListener("change", async e => {
+    if (!e.target.matches("[data-scan]")) return;
+    const code = await scanBarcode(e.target), box = $("[name=barcodes]", m.el);
+    if (code && !box.value.includes(code)) box.value = [box.value.trim(), code].filter(Boolean).join(", ");
+  });
   $("[data-findpics]", m.el).onclick = async e => {
     e.target.disabled = true;
     try {
@@ -436,7 +493,7 @@ function editIngredient(id) {
   $("[data-cancel]", m.el).onclick = () => closeModal(m);
   $("[data-save]", m.el).onclick = async () => {
     const body = { color, form };
-    for (const k of ["name", "label_name", "brand", "category", "description", "notes"]) body[k] = $(`[name=${k}]`, m.el).value;
+    for (const k of ["name", "label_name", "brand", "category", "description", "notes", "barcodes"]) body[k] = $(`[name=${k}]`, m.el).value;
     try { body.image = await picker.value(); } catch (e) { toast(e.message, { err: true }); return; }
     const spots = spotChanges();
     await act(async () => {
@@ -453,11 +510,12 @@ ACT["add-ing"] = el => addIngredient({ name: el.dataset.name || "", space: el.da
 function addIngredient({ name = "", space = null, loc = null } = {}) {
   const st = {
     step: 1, q: name, results: { generic: [], products: [] }, pick: null,
+    code: "", codeNote: "",                      // a scanned or typed barcode, and what came of it
     color: "", form: "", img: null, auto: null, reading: null,      // look in containers; auto = the photo's colour
     d: { name, brand: "", category: "", description: "", source: "manual", source_ref: "" },
     places: {
-      kitchen: { on: space === "kitchen" || !space, location_id: space === "kitchen" ? loc : null, level: LMAX, container: "", container_qty: "" },
-      pantry: { on: space === "pantry", location_id: space === "pantry" ? loc : null, level: LMAX, container: "", container_qty: "", refill_qty: "", price: "" },
+      kitchen: { on: space === "kitchen" || !space, location_id: space === "kitchen" ? loc : null, level: LMAX, packs: null, container: "", container_qty: "" },
+      pantry: { on: space === "pantry", location_id: space === "pantry" ? loc : null, level: LMAX, packs: null, container: "", container_qty: "", refill_qty: "", price: "" },
     },
   };
   if (!space) st.places.kitchen.on = true;
@@ -474,29 +532,86 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
       <b>${esc(r.name)}</b>${r.brand ? `<small>${esc(r.brand)}</small>` : ""}${r.quantity ? `<small>${esc(r.quantity)}</small>` : ""}</button>`;
   }
 
-  function step1() {
+  // What's known about the barcode: things you already have come first.
+  function scanHtml() {
+    if (!st.code) return "";
+    const have = S.ingredients.filter(i => hasCode(i, st.code));
+    const like = have.length || !st.results.products.length || !st.codeHit ? [] : likeProduct(st.codeHit.name);
+    const rows = (list, text) => list.map(i => ingRow(i, `<button class="btn small green" data-act="none" data-refill="${i.id}">${text}</button>`)).join("");
+    return `<div class="scan-box"><div class="scan-row"><span class="muted" style="flex:1">Barcode ${esc(st.code)}</span><button class="btn small" data-uncode>✕ Forget it</button></div>
+      ${st.codeNote ? `<span>${esc(st.codeNote)}</span>` : ""}
+      ${have.length ? `<b>You already have this</b><div class="rows">${rows(have, "+ 1 more")}</div>` : ""}
+      ${like.length ? `<b>Is it a refill for one of these?</b><div class="rows">${rows(like, "+ Add as refill")}</div><span class="muted" style="font-size:.85rem">Or pick it below to add it as something new.</span>` : ""}</div>`;
+  }
+
+  async function lookUpCode(code) {
+    const my = ++seq;
+    st.loading = true; st.pick = null; st.codeNote = ""; st.codeHit = null; st.results = { generic: [], products: [] };
+    step1(false);
+    try {
+      const r = await api("GET", `/api/barcode/${encodeURIComponent(code)}`);
+      if (my !== seq) return;
+      st.code = r.code; st.codeHit = r.product; st.searched = false;
+      if (r.product) { st.results.products = [r.product]; st.q = r.product.name; }
+      else { st.q = ""; st.codeNote = "It isn't in Open Food Facts. Type the name, and the barcode is saved with it for next time."; }
+    } catch (e) {
+      if (my !== seq) return;
+      const typed = code.replace(/\D/g, "");
+      if (/complete/.test(e.message)) { st.code = ""; toast(e.message, { err: true }); }
+      else { st.code = typed.length === 12 ? "0" + typed : typed; st.q = ""; st.codeNote = e.message; }
+    }
+    st.loading = false;
+    if (st.step === 1) step1(false);
+  }
+
+  // One more packet of something you have, kept in the pantry unless it's counted elsewhere.
+  async function refill(iid) {
+    const ing = IX.ing.get(iid), hit = st.codeHit || {}, at = ing.stock.find(s => s.packs != null);
+    await act(async () => {
+      if (at) await api("PATCH", `/api/stock/${at.id}`, { packs: at.packs + 1 });
+      else await api("POST", `/api/ingredients/${iid}/stock`, { space: space || "pantry", location_id: space ? loc : null, packs: 1, container: hit.container || "", container_qty: hit.quantity || "" });
+      if (!hasCode(ing, st.code)) await api("PATCH", `/api/ingredients/${iid}`, { barcodes: [ing.barcodes, st.code].filter(Boolean).join() });
+    });
+    closeModal(m);
+    toast(`Added a packet of ${ing.name}`, { actions: [{ label: "Open", run: () => showIngredient(iid) }, { label: "📷 Another", run: () => addIngredient({ space, loc }) }] });
+  }
+
+  const isCode = q => /^[\d\s-]{8,}$/.test(q.trim());
+  function step1(focus = true) {
     const q = st.q.trim().toLowerCase();
-    const mine = q ? S.ingredients.filter(i => i.name.toLowerCase().includes(q)).slice(0, 6) : [];
+    const mine = q && !st.code ? S.ingredients.filter(i => i.name.toLowerCase().includes(q)).slice(0, 6) : [];
     m.el.innerHTML = `<h2>Add an ingredient</h2>${stepsBar()}
-      <input id="wq" type="search" placeholder="Type a name: cinnamon, Kirkland maple syrup…" value="${esc(st.q)}" autocomplete="off">
+      <div class="scan-row"><input id="wq" type="search" placeholder="Type a name or a barcode number…" value="${esc(st.q)}" autocomplete="off" style="flex:1;min-width:190px">${scanButton()}</div>
+      ${scanHtml()}
       ${mine.length ? `<div><div class="sr-head" style="padding-left:0">Already have</div><div class="rows">${mine.map(i => ingRow(i)).join("")}</div></div>` : ""}
       <div id="wres">${resultsHtml()}</div>
       <div class="actions"><button class="btn" data-cancel>Cancel</button>
-        <button class="btn primary" data-plain ${st.q.trim() ? "" : "disabled"}>${st.pick ? "Next ›" : `Just use “${esc(st.q.trim() || "…")}” ›`}</button></div>`;
+        <button class="btn primary" data-plain ${st.q.trim() && !isCode(st.q) ? "" : "disabled"}>${st.pick ? "Next ›" : `Just use “${esc(st.q.trim() || "…")}” ›`}</button></div>`;
     const inp = $("#wq", m.el);
-    inp.focus();
-    inp.setSelectionRange(inp.value.length, inp.value.length);
+    if (focus) {                                 // after a scan it would only bring up the keyboard
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
     inp.oninput = () => {
       st.q = inp.value; st.pick = null;
       clearTimeout(timer);
-      timer = setTimeout(() => { search(); step1(); }, 450);
+      timer = setTimeout(() => {
+        const digits = st.q.replace(/\D/g, "").length;
+        if (!isCode(st.q)) { search(); step1(); }
+        else if (digits >= 12) lookUpCode(st.q);
+        else step1();                              // still typing it; Enter looks up a short one
+      }, 450);
+    };
+    inp.onkeydown = e => {
+      if (e.key === "Enter" && isCode(st.q)) { e.preventDefault(); clearTimeout(timer); lookUpCode(st.q); }
     };
   }
 
   function resultsHtml() {
     if (st.loading) return `<div class="spinner"></div>`;
     const { generic, products } = st.results;
-    if (!st.q.trim()) return `<p class="muted" style="font-size:.85rem">Searches TheMealDB's ingredient list (generic items with a photo) and Open Food Facts (packaged products and brands). Descriptions come from Wikipedia.</p>`;
+    if (isCode(st.q)) return `<p class="muted" style="font-size:.85rem">Type all the digits under the bars. For a short 8-digit one, press Enter.</p>`;
+    if (!st.q.trim()) return st.code ? "" : `<p class="muted" style="font-size:.85rem">Searches TheMealDB's ingredient list (generic items with a photo) and Open Food Facts (packaged products and brands). Descriptions come from Wikipedia.</p>`;
     return `${generic.length ? `<div class="sr-head" style="padding-left:0">Ingredients</div><div class="results">${generic.map((r, i) => resultCard(r, i, "generic")).join("")}</div>` : ""}
       ${products.length ? `<div class="sr-head" style="padding-left:0;margin-top:8px">Products</div><div class="results">${products.map((r, i) => resultCard(r, i, "products")).join("")}</div>` : ""}
       ${!generic.length && !products.length && st.searched ? `<p class="muted">No matches online, which is fine. Use the name as typed.</p>` : ""}`;
@@ -525,10 +640,10 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     st.color = st.form = "";
     st.d = { name: r.name, brand: r.brand || "", category: guessCategory(r),
              description: r.description || "",
-             source: r.source, source_ref: r.source_ref };
+             source: r.source, source_ref: r.source_ref, barcodes: st.code };
     // The packet's size is only a starting point: a preset container has its own.
     for (const p of Object.values(st.places))
-      if (!p.sized && !JARS[p.container]) { p.container_qty = r.quantity || ""; p.packet = true; }
+      if (!p.sized && (!JARS[p.container] || JARS[p.container].pack)) { if (r.container) p.container = r.container; p.container_qty = r.quantity || ""; p.packet = true; }
     st.step = 2; step2(); wikiFill(r);
   }
 
@@ -541,7 +656,9 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     const before = st.d.description.trim();
     const ta = () => $("textarea[name=description]", m.el);
     if (ta()) ta().placeholder = "Looking up Wikipedia…";
-    api("GET", `/api/describe?q=${encodeURIComponent(q)}`).catch(() => ({})).then(w => {
+    const ask = x => api("GET", `/api/describe?q=${encodeURIComponent(x)}`).catch(() => ({}));
+    // a product's category can be a plural Wikipedia doesn't know; its name may do better
+    ask(q).then(w => w.description || q === st.d.name ? w : ask(st.d.name)).then(w => {
       if (st.wikiQ !== q) return;
       const t = ta();
       if (t) t.placeholder = "optional";
@@ -581,7 +698,8 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     return `<div class="place-block ${p.on ? "" : "off"}" data-space="${space}">
       <label class="place-toggle"><input type="checkbox" data-on ${p.on ? "checked" : ""}> ${isP ? "🥫 In the pantry" : "🍳 In the kitchen"}</label>
       <label class="field">Where<select data-k="location_id">${locOptions(space, p.location_id)}</select></label>
-      <div><div class="field" style="margin-bottom:4px">How full</div>${meter({ level: p.level })}</div>
+      <div><div class="track"><button class="btn small ${p.packs == null ? "on" : ""}" data-track="level">📏 How full</button><button class="btn small ${p.packs == null ? "" : "on"}" data-track="packs">🔢 How many unopened</button></div>
+        ${p.packs == null ? meter({ level: p.level }) : packStepper(p)}</div>
       <div><div class="clabel">Container</div>${containerPicker(p.container, `data-k="container"`, { img: st.img, color: st.color, form: st.form })}</div>
       <div><div class="clabel">Look in containers</div><div class="color-row"><button class="btn" data-color><span class="dot"></span><span data-color-name></span></button>
         <button class="btn small" data-color-auto>✨ Auto-detect</button></div></div>
@@ -650,10 +768,17 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     if (!t) return;
     const d = t.dataset;
     if ("cancel" in d) return closeModal(m);
+    if ("uncode" in d) { st.code = st.codeNote = ""; st.codeHit = null; return step1(false); }
+    if (d.refill) { t.disabled = true; return refill(+d.refill).catch(() => { t.disabled = false; }); }
+    if (d.track || d.step) {
+      const p = st.places[t.closest("[data-space]").dataset.space];
+      p.packs = d.track ? (d.track === "level" ? null : p.packs ?? 1) : Math.max(0, p.packs + +d.step);
+      return step3();
+    }
     if (d.pick) { const [k, i] = d.pick.split(":"); return choose(k, +i); }
     if ("plain" in d) {
       if (st.pick) { st.step = 2; return step2(); }
-      st.d = { name: st.q.trim(), brand: "", category: guessCategory({ name: st.q }), description: "", source: "manual", source_ref: "" };
+      st.d = { name: st.q.trim(), brand: "", category: guessCategory({ name: st.q }), description: "", source: "manual", source_ref: "", barcodes: st.code };
       st.picker = st.pickerEl = null;
       st.color = st.form = "";
       st.step = 2; step2(); return wikiFill(null);
@@ -673,7 +798,7 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     }
     if (d.cpick !== undefined) {
       const p = st.places[t.closest("[data-space]").dataset.space];
-      return cpickClick(t, p.packet ? "" : p.container_qty, (c, q) => { p.container = c; p.container_qty = q; p.packet = false; step3(); });
+      return cpickClick(t, p.packet && !JARS[t.dataset.cpick]?.pack ? "" : p.container_qty, (c, q) => { p.container = c; p.container_qty = q; p.packet &&= !!JARS[c]?.pack; step3(); });
     }
     if (d.lvl !== undefined) {
       const sp = t.closest("[data-space]").dataset.space;
@@ -681,6 +806,7 @@ function addIngredient({ name = "", space = null, loc = null } = {}) {
     }
   });
   m.el.addEventListener("change", e => {
+    if (e.target.matches("[data-scan]")) return scanBarcode(e.target).then(code => { if (code) lookUpCode(code); });
     const blk = e.target.closest("[data-space]");
     if (!blk) return;
     const p = st.places[blk.dataset.space];

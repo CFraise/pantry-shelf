@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 from datetime import datetime, timedelta
 
+import barcode
 import db
 import koi_mirror
 import sources
@@ -60,6 +61,38 @@ def _form(v) -> str:
     return v
 
 
+def _barcodes(v) -> str:
+    codes = [barcode.clean(x) for x in _clean(v).split(",") if x.strip()]
+    if not all(codes):
+        raise BadRequest("one of the barcodes isn't complete. Check the digits.")
+    return ",".join(dict.fromkeys(codes))
+
+
+def _packs(v):
+    if v in (None, ""):
+        return None
+    try:
+        return max(0, min(999, int(v)))
+    except (TypeError, ValueError):
+        raise BadRequest("the number of packets must be a whole number")
+
+
+def _sync_packs(vals: dict, now=None) -> dict:
+    """A spot holding unopened packets has a count, and its level just says
+    whether there are any: full or empty. So everything that only knows about
+    levels (running low, recipes, sorting) keeps working. ``now`` = its count
+    before this change."""
+    out = dict(vals)
+    packs = _packs(vals["packs"]) if "packs" in vals else now
+    if packs is None:
+        return out
+    if "packs" not in vals and "level" in vals:           # "Full" / "Empty" on a counted spot
+        packs = max(1, packs) if _level(vals["level"]) else 0
+    out["packs"] = packs
+    out["level"] = db.LEVEL_MAX if packs else 0
+    return out
+
+
 def _update(c, table: str, id_: int, body: dict, allowed: dict) -> None:
     """UPDATE only the keys present in ``body``; ``allowed`` maps key -> coercer."""
     sets, args = [], []
@@ -94,7 +127,7 @@ def snapshot() -> dict:
     with db.tx() as c:
         locations = db.rows(c.execute("SELECT * FROM locations ORDER BY position, id"))
         ings = db.rows(c.execute(
-            "SELECT id, name, label_name, description, category, brand, image, color, form, source, source_ref, notes, "
+            "SELECT id, name, label_name, description, category, brand, image, color, form, source, source_ref, barcodes, notes, "
             "archived, created_at, updated_at FROM ingredients ORDER BY name COLLATE NOCASE"))
         stock = db.rows(c.execute("SELECT * FROM stock ORDER BY id"))
         last_bought = {r[0]: r[1] for r in c.execute(
@@ -220,7 +253,7 @@ def reorder_locations(ids: list[int]) -> None:
 
 ING_FIELDS = {
     "name": lambda v: _clean(v) or "Unnamed", "label_name": _clean, "description": _clean, "category": _clean,
-    "brand": _clean, "image": lambda v: v or None, "color": _color, "form": _form, "source": _clean, "source_ref": _clean,
+    "brand": _clean, "image": lambda v: v or None, "color": _color, "form": _form, "source": _clean, "source_ref": _clean, "barcodes": _barcodes,
     "notes": _clean, "archived": lambda v: 1 if v else 0,
 }
 def _space(v):
@@ -232,11 +265,12 @@ def _space(v):
 STOCK_FIELDS = {
     "space": _space,
     "location_id": lambda v: int(v) if v else None, "level": _level, "container": _clean,
-    "container_qty": _clean, "refill_qty": _clean, "price": _price,
+    "container_qty": _clean, "refill_qty": _clean, "price": _price, "packs": _packs,
 }
 
 
 def _insert_stock(c, ingredient_id: int, s: dict) -> int:
+    s = _sync_packs(s)
     vals = {k: f(s[k]) for k, f in STOCK_FIELDS.items() if k in s}
     vals.setdefault("level", db.LEVEL_MAX)
     if "space" not in vals:
@@ -337,9 +371,10 @@ def update_stock(sid: int, body: dict) -> dict:
             loc = db.row(c.execute("SELECT space FROM locations WHERE id = ?", (body["location_id"],)))
             if not loc or loc["space"] != space:
                 raise BadRequest("location is not in that space")
+        body = _sync_packs(body, s["packs"])
         _update(c, "stock", sid, body, STOCK_FIELDS)
         c.execute("UPDATE stock SET updated_at = ? WHERE id = ?", (db.now(), sid))
-        if "level" in body:
+        if "level" in body and body.get("packs") is None:
             _note_refill(c, sid, s["ingredient_id"], s["level"], _level(body["level"]))
     koi_mirror.push(s["ingredient_id"])
     return get_ingredient(s["ingredient_id"])
@@ -417,9 +452,9 @@ def duplicates() -> dict:
     by_id = {i["id"]: i for i in ings}
     groups = defaultdict(list)
     for s in stock:
-        groups[(s["ingredient_id"], s["space"])].append(s)
+        groups[(s["ingredient_id"], s["space"], s["packs"] is None)].append(s)
     spread = [{"ingredient": by_id[iid], "space": space, "stock": rows}
-              for (iid, space), rows in groups.items() if len(rows) > 1 and iid in by_id]
+              for (iid, space, _), rows in groups.items() if len(rows) > 1 and iid in by_id]
 
     by_norm = defaultdict(list)
     for i in ings:
@@ -452,6 +487,8 @@ def merge_ingredients(keep_id: int, other_id: int) -> dict:
             other["image"] = None
         if not keep["description"] and other["description"]:
             c.execute("UPDATE ingredients SET description = ? WHERE id = ?", (other["description"], keep_id))
+        c.execute("UPDATE ingredients SET barcodes = ? WHERE id = ?",
+                  (_barcodes(f"{keep['barcodes']},{other['barcodes']}"), keep_id))
         c.execute("DELETE FROM ingredients WHERE id = ?", (other_id,))
     if other["image"]:
         sources.delete_image(other["image"])
@@ -461,14 +498,17 @@ def merge_ingredients(keep_id: int, other_id: int) -> dict:
 
 
 def consolidate_stock(keep_sid: int, other_sid: int) -> dict:
-    """Pour one spot into another: levels add up (capped at full)."""
+    """Pour one spot into another: levels add up (capped at full), or counts do."""
     with db.tx() as c:
         keep = db.row(c.execute("SELECT * FROM stock WHERE id = ?", (keep_sid,)))
         other = db.row(c.execute("SELECT * FROM stock WHERE id = ?", (other_sid,)))
         if not keep or not other or keep["ingredient_id"] != other["ingredient_id"]:
             raise BadRequest("those aren't two spots of the same ingredient")
-        c.execute("UPDATE stock SET level = ?, updated_at = ? WHERE id = ?",
-                  (min(db.LEVEL_MAX, keep["level"] + other["level"]), db.now(), keep_sid))
+        if (keep["packs"] is None) != (other["packs"] is None):
+            raise BadRequest("one spot counts packets and the other has a level, so they can't be combined")
+        packs = None if keep["packs"] is None else _packs(keep["packs"] + other["packs"])
+        c.execute("UPDATE stock SET level = ?, packs = ?, updated_at = ? WHERE id = ?",
+                  (min(db.LEVEL_MAX, keep["level"] + other["level"]), packs, db.now(), keep_sid))
         c.execute("DELETE FROM stock WHERE id = ?", (other_sid,))
     koi_mirror.push(keep["ingredient_id"])
     return get_ingredient(keep["ingredient_id"])
@@ -611,12 +651,14 @@ def add_putaway(entries: list[dict]) -> None:
 
 def finish_putaway(pid: int, body: dict) -> None:
     """Put it away: the chosen stock spot (or every spot) goes back to full,
-    or to ``level`` if given. Optionally places it somewhere new first."""
+    or to ``level`` if given; a spot of packets gets ``add`` more (default 1).
+    Optionally places it somewhere new first."""
     with db.tx() as c:
         p = db.row(c.execute("SELECT * FROM putaway WHERE id = ?", (pid,)))
         if not p:
             raise NotFound("put-away entry not found")
         level = _level(body.get("level", db.LEVEL_MAX))
+        add = _packs(body.get("add")) or 1
         iid = p["ingredient_id"]
         if body.get("new_location"):
             nl = body["new_location"]
@@ -626,7 +668,11 @@ def finish_putaway(pid: int, body: dict) -> None:
             sids = [int(body["stock_id"])] if body.get("stock_id") else \
                 [r[0] for r in c.execute("SELECT id FROM stock WHERE ingredient_id = ?", (iid,))]
             for sid in sids:
-                old = c.execute("SELECT level FROM stock WHERE id = ? AND ingredient_id = ?", (sid, iid)).fetchone()
+                old = c.execute("SELECT level, packs FROM stock WHERE id = ? AND ingredient_id = ?", (sid, iid)).fetchone()
+                if old and old["packs"] is not None:
+                    c.execute("UPDATE stock SET packs = ?, level = ?, updated_at = ? WHERE id = ?",
+                              (_packs(old["packs"] + add), db.LEVEL_MAX, db.now(), sid))
+                    continue
                 c.execute("UPDATE stock SET level = ?, updated_at = ? WHERE id = ? AND ingredient_id = ?",
                           (level, db.now(), sid, iid))
                 if old:

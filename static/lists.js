@@ -16,10 +16,10 @@ route(/^\/low$/, p => {
   const row = ({ ing, st }) => `<div class="row clickable ${lvlClass(st.level)}" data-act="ing" data-id="${ing.id}">
       <div class="thumb">${ing.image ? `<img src="${imgSrc(ing.image)}" alt="">` : emojiFor(ing)}</div>
       <div class="main"><b>${esc(ing.name)}</b><small>${esc(locPath(st.location_id))}${st.refill_qty ? ` · refill ${esc(st.refill_qty)}` : ""}</small></div>
-      ${pctTag(st.level)}
+      ${stTag(st)}
       <div class="acts">${onAnyList(ing.id) ? `<span class="src">on list</span>`
         : `<button class="btn small blue" data-act="low-add" data-id="${ing.id}" data-space="${st.space}">🛒</button>`}
-        <button class="btn small green" data-act="stock-full" data-sid="${st.id}">Full</button></div></div>`;
+        <button class="btn small green" data-act="stock-full" data-sid="${st.id}">${st.packs == null ? "Full" : "+ 1"}</button></div></div>`;
   return `<div class="toolbar">${loc ? backBtn(`#/${loc.space}`, loc.space === "kitchen" ? "‹ Kitchen" : "‹ Pantry") : backBtn("#/", "‹ Home")}</div>
   <header class="page"><h1>⚠️ Running Low</h1><p>Everything at 20% or less</p></header>
   <div class="chips" style="justify-content:center">
@@ -76,7 +76,7 @@ route(/^\/all$/, () => {
       <div class="a-name"><b>${esc(ing.name)}</b>${ing.brand ? `<small>${esc(ing.brand)}</small>` : ""}${ing.archived ? ' <span class="src">archived</span>' : ""}</div>
       <div class="a-cat">${esc(ing.category) || `<span class="muted">—</span>`}</div>
       <div class="a-where">${where}</div>
-      <div class="a-fill">${lvl == null ? `<span class="muted">—</span>` : pctTag(lvl)}</div></div>`;
+      <div class="a-fill">${lvl == null ? `<span class="muted">—</span>` : stTag(lowestSpot(ing))}</div></div>`;
   };
   let body = "", last = null;
   for (const ing of shown) {
@@ -114,6 +114,9 @@ ACT["all-sort"] = el => { UI.allSort = el.dataset.k; UI.allDesc = false; render(
 ACT["all-dir"] = () => { UI.allDesc = !UI.allDesc; render(); };
 ACT["all-arch"] = () => { UI.allArchived = !UI.allArchived; render(); };
 
+// "2 tubs" is two packets; "450 g" is one.
+const boughtCount = qty => +(/^\s*(\d{1,2})(?![\d.,/])\s*(?!(?:g|kg|mg|ml|l|oz|lbs?|cups?)\b|%)/i.exec(qty || "")?.[1]) || 1;
+
 // ── put away ────────────────────────────────────────────────────────────────
 route(/^\/putaway$/, () => {
   const rows = S.putaway.map(p => {
@@ -123,10 +126,10 @@ route(/^\/putaway$/, () => {
     return `<div class="row" style="align-items:flex-start;flex-wrap:wrap">
       <div class="thumb" data-act="ing" data-id="${ing.id}" style="cursor:pointer">${ing.image ? `<img src="${imgSrc(ing.image)}" alt="">` : emojiFor(ing)}</div>
       <div class="main"><b>${esc(ing.name)}${p.qty ? ` <span class="muted" style="font-weight:400">· ${esc(p.qty)}</span>` : ""}</b>
-        ${spots.length ? spots.map(s => `<small>📍 ${esc(locPath(s.location_id))} ${pctTag(s.level)}</small>`).join("")
+        ${spots.length ? spots.map(s => `<small>📍 ${esc(locPath(s.location_id))} ${stTag(s)}</small>`).join("")
           : `<small>Doesn't have a home yet</small>`}</div>
       <div class="acts" style="flex-direction:column;align-items:stretch">
-        ${spots.length ? spots.map(s => `<button class="btn small green" data-act="put-done" data-pid="${p.id}" data-sid="${s.id}">✓ Put away${spots.length > 1 ? ` in ${esc(IX.loc.get(s.location_id)?.name || s.space)}` : ""}</button>`).join("")
+        ${spots.length ? spots.map(s => `<button class="btn small green" data-act="put-done" data-pid="${p.id}" data-sid="${s.id}" data-add="${boughtCount(p.qty)}">✓ ${s.packs == null ? "Put away" : `Add ${boughtCount(p.qty)}`}${spots.length > 1 ? ` in ${esc(IX.loc.get(s.location_id)?.name || s.space)}` : ""}</button>`).join("")
           : `<select data-place="${p.id}" style="font-size:.85rem;padding:4px">
               <optgroup label="Kitchen">${locOptions("kitchen", null, { none: "Kitchen (no spot)" }).replace(/value="(\d*)"/g, 'value="kitchen:$1"')}</optgroup>
               <optgroup label="Pantry">${locOptions("pantry", null, { none: "Pantry (no spot)" }).replace(/value="(\d*)"/g, 'value="pantry:$1"')}</optgroup></select>
@@ -136,11 +139,11 @@ route(/^\/putaway$/, () => {
   return `<div class="toolbar">${backBtn("#/", "‹ Home")}</div>
   <header class="page"><h1>📦 Put Away</h1><p>Groceries you bought, and where each one lives</p></header>
   ${S.putaway.length ? `<div class="rows">${rows}</div>
-    <p class="muted" style="font-size:.8rem;text-align:center">“Put away” marks that spot full again.</p>`
+    <p class="muted" style="font-size:.8rem;text-align:center">“Put away” marks that spot full again, and “Add” counts the new packets.</p>`
     : `<div class="empty-note">Nothing to put away. When you tick off a grocery item or finish a list, you'll be asked whether to add it here.</div>`}`;
 });
 
-ACT["put-done"] = el => act(() => api("POST", `/api/putaway/${el.dataset.pid}/done`, { stock_id: +el.dataset.sid }), { ok: "Put away ✓" });
+ACT["put-done"] = el => act(() => api("POST", `/api/putaway/${el.dataset.pid}/done`, { stock_id: +el.dataset.sid, add: +el.dataset.add }), { ok: "Put away ✓" });
 ACT["put-skip"] = el => act(() => api("DELETE", `/api/putaway/${el.dataset.pid}`));
 ACT["put-place"] = el => {
   const v = $(`[data-place="${el.dataset.pid}"]`).value;
@@ -167,7 +170,7 @@ function dupesHtml(d) {
       <div style="display:flex;gap:10px;align-items:center"><div class="thumb">${g.ingredient.image ? `<img src="${imgSrc(g.ingredient.image)}">` : "🥫"}</div>
         <b style="flex:1">${esc(g.ingredient.name)}</b><span class="muted">${g.stock.length} spots in the ${g.space}</span></div>
       ${g.stock.map(s => `<div class="row"><div class="main"><b style="font-weight:500">📍 ${esc(locPath(s.location_id))}</b>
-          <small>${esc([s.container_qty, s.container].filter(Boolean).join(" "))}</small></div>${pctTag(s.level)}
+          <small>${esc([s.container_qty, s.container].filter(Boolean).join(" "))}</small></div>${stTag(s)}
           <button class="btn small green" data-act="consolidate" data-keep="${s.id}" data-others="${g.stock.filter(o => o.id !== s.id).map(o => o.id).join(",")}">Combine here</button></div>`).join("")}
     </div>`).join("");
   const similar = d.similar.map(g => `<div class="card" style="display:flex;flex-direction:column;gap:8px">

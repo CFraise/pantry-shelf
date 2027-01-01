@@ -122,7 +122,7 @@ class _Mirror:
         def side(space):
             rows = [s for s in stock if s["space"] == space]
             locs = "; ".join(paths.get(s["location_id"], "Unplaced") for s in rows)
-            lvls = "; ".join(f"{s['level'] * 10}%" for s in rows)
+            lvls = "; ".join(f"{s['level'] * 10}%" if s["packs"] is None else f"{s['packs']} unopened" for s in rows)
             return locs, lvls
 
         k_loc, k_lvl = side("kitchen")

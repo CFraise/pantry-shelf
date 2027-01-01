@@ -681,3 +681,24 @@ svg.jar pattern circle { fill: rgba(0, 0, 0, .22); }
 .note-new > .btn { text-align: center; }
 .note.done { opacity: .7; }
 .note-done summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
+
+/* store packaging and unopened packets */
+.pack-white { fill: #f4f4f0; } .pack-c { fill: var(--pack-fill, #7391a8); }
+.pack-dark { fill: rgba(0, 0, 0, .28); } .pack-light { fill: rgba(255, 255, 255, .25); }
+.pack-panel { fill: #fbf4df; opacity: .9; } .pack-fold { fill: none; stroke: rgba(0, 0, 0, .28); stroke-width: .8; }
+.pack-crimp { fill: var(--pack-fill, #7391a8); stroke: rgba(0, 0, 0, .3); stroke-width: .5; }
+.pack-print text { fill: #f6f3e6; font-family: Rockwell, "Roboto Slab", Georgia, serif; font-weight: 700; text-anchor: middle; }
+.pack-rule { stroke: #f6f3e6; stroke-width: .5; } .pack-ribs path { stroke: rgba(120, 92, 0, .5); stroke-width: .6; }
+.pack-window { fill: #23272c; } .pack-frame { fill: none; stroke: rgba(255, 255, 255, .75); stroke-width: .8; }
+.pack-badge rect { fill: var(--accent); stroke: #fff; stroke-width: 1; } .pack-badge text { fill: #fff; font-size: 11px; font-weight: 700; text-anchor: middle; }
+svg.jar.none-left { opacity: .4; filter: grayscale(.8); }
+.pack-n { font-size: .75rem; color: var(--muted); }
+.cpick-head { flex-basis: 100%; grid-column: 1 / -1; color: var(--muted); font-size: .75rem; margin-top: 4px; }
+.packs { display: flex; align-items: center; gap: 10px; }
+.packs button { width: 44px; height: 40px; font-size: 1.3rem; line-height: 1; justify-content: center; }
+.packs b { min-width: 84px; text-align: center; } .packs.crit b { color: var(--red); }
+.track { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.scan-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.scan-box { border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.scan-box .row { flex-wrap: wrap; }
+.btn.busy { opacity: .6; pointer-events: none; }

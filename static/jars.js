@@ -16,8 +16,16 @@ const JARS = {
   "Rubbermaid 5.4L": { size: "5.4 L",  w: 112, h: 159, label: "Rubbermaid", note: "5.4 L · red lid" },
   "IKEA 365+ Jar":   { size: "4 L",    w: 88,  h: 135, label: "IKEA 365+", note: "4 L" },
   "Halvtom Bottle":  { size: "300 ml", w: 45,  h: 112, label: "Halvtom", note: "300 ml · pourer" },
+  // Store packaging. You can't see in, so a strip down the side shows the level.
+  // The plain ones have no size of their own and take their colour from the photo.
+  "Baking Powder Tub": { size: "450 g", w: 50, label: "Baking Powder", note: "450 g · yellow lid", pack: true },
+  "Tub":             { size: "", w: 50, pack: true },
+  "Bag":             { size: "", w: 62, pack: true },
+  "Box":             { size: "", w: 62, h: 112, pack: true },
+  "Can":             { size: "", w: 46, pack: true },
+  "Bottle":          { size: "", w: 42, h: 124, pack: true },
 };
-const PRESET_SIZES = new Set(Object.values(JARS).map(j => j.size));
+const PRESET_SIZES = new Set(Object.values(JARS).map(j => j.size).filter(Boolean));
 const jarH = kind => JARS[kind].h || 100;
 
 // Rounded-rectangle path.
@@ -110,6 +118,49 @@ const JAR_SHAPES = {
       <line class="jar-cap-rim" x1="11.4" y1="5.6" x2="33.6" y2="5.6"/>
       <path class="jar-cap-loop" d="M14.6,5.8 L14.6,9.6 Q16.1,11.6 17.6,9.6 L17.6,5.8"/>`,
   },
+  // E.D. Smith baking powder, ~13 cm: white tub, dark green label, ribbed yellow lid.
+  "Baking Powder Tub": {
+    body: rr(2, 33, 46, 66, 6), top: 47, bottom: 91, window: [40.6, 47, 4.4, 44], headroom: 19,
+    skin: id => `<path class="pack-white" d="${rr(2, 33, 46, 66, 6)}"/><rect x="2" y="42" width="46" height="51" fill="#17513a"/>
+      <path id="${id}arc" d="M6,53.5 Q21,46.5 36,53.5" fill="none"/>
+      <g class="pack-print"><text font-size="6.4" textLength="28" lengthAdjust="spacingAndGlyphs"><textPath href="#${id}arc" startOffset="50%">E.D.SMITH</textPath></text>
+        ${[["BAKING", 63.4, 8], ["POWDER", 71, 8], ["POUDRE", 78.6, 8], ["À PÂTE", 86.2, 7.6]].map(([w, y, s]) => `<text x="21" y="${y}" font-size="${s}" textLength="31" lengthAdjust="spacingAndGlyphs">${w}</text>`).join("")}
+        <text x="21" y="91.4" font-size="3.6">450 g</text></g>
+      <path class="pack-rule" d="M7,55.6 H35"/>`,
+    lidSvg: id => `<rect x="3.4" y="20" width="43.200" height="14" rx="2" fill="#f0d02c" stroke="#a88a10" stroke-width=".5"/>
+      <g class="pack-ribs">${Array.from({ length: 20 }, (_, i) => `<path d="M${(5.6 + i * 2.04).toFixed(1)},22.6 V32.6"/>`).join("")}</g>
+      <rect x="3.400" y="20" width="43.200" height="14" rx="2" fill="url(#${id}s)"/>`,
+  },
+  "Tub": {
+    body: rr(2, 33, 46, 66, 6), top: 46, bottom: 92, window: [40.6, 46, 4.4, 46], headroom: 19,
+    skin: () => `<path class="pack-white" d="${rr(2, 33, 46, 66, 6)}"/><rect class="pack-c" x="2" y="42" width="46" height="51"/><rect class="pack-panel" x="7" y="54" width="28" height="25" rx="2"/>`,
+    lidSvg: id => `<rect class="pack-c" x="3.4" y="21" width="43.2" height="13" rx="2"/><rect x="3.4" y="21" width="43.2" height="13" rx="2" fill="url(#${id}s)"/>`,
+  },
+  "Bag": {
+    body: "M7,14 L55,14 L56,24 C59,40 61,60 60,92 Q60,99 53,99 L9,99 Q2,99 2,92 C1,60 3,40 6,24 Z",
+    top: 34, bottom: 94, window: [50, 34, 4.6, 60], headroom: 6,
+    skin: () => `<path class="pack-c" d="M7,14 L55,14 L56,24 C59,40 61,60 60,92 Q60,99 53,99 L9,99 Q2,99 2,92 C1,60 3,40 6,24 Z"/>
+      <path class="pack-fold" d="M6,24 H56 M7,17.500 H55 M12,28 C10,34 11,38 9,46 M8,84 C11,88 10,92 13,96"/><rect class="pack-panel" x="11" y="44" width="33" height="32" rx="3"/>`,
+    lidSvg: () => `<path class="pack-crimp" d="M7,14 L8.500,11 L10.700,14 L13,11 L15.200,14 L17.400,11 L19.600,14 L21.800,11 L24,14 L26.200,11 L28.400,14 L30.600,11 L32.800,14 L35,11 L37.200,14 L39.400,11 L41.600,14 L43.800,11 L46,14 L48.200,11 L50.400,14 L52.700,11 L55,14 Z"/>`,
+  },
+  "Box": {
+    body: "M2,14 L10,6 L60,6 L60,103 L52,111 L2,111 Z", top: 24, bottom: 105, window: [44.500, 24, 4.600, 81], shine: "0,0",
+    skin: () => `<path class="pack-c" d="M2,14 L10,6 L60,6 L60,103 L52,111 L2,111 Z"/><path class="pack-dark" d="M52,14 L60,6 L60,103 L52,111 Z"/><path class="pack-light" d="M2,14 L10,6 L60,6 L52,14 Z"/>
+      <path class="pack-fold" d="M2,14 H52 V111 M22,14 L30,6"/><rect class="pack-panel" x="7" y="38" width="33" height="38" rx="2"/>`,
+    lidSvg: () => "",
+  },
+  "Can": {
+    body: rr(2, 36, 42, 63, 2.500), top: 43, bottom: 92, window: [37.400, 43, 4, 49], headroom: 32,
+    skin: id => `<path d="${rr(2, 36, 42, 63, 2.500)}" fill="url(#${id}l)"/><rect class="pack-c" x="2.600" y="41" width="40.800" height="53"/><rect class="pack-panel" x="7" y="53" width="26" height="26" rx="13"/>`,
+    lidSvg: id => `<rect class="jar-lid" x="1" y="34" width="44" height="3.600" rx="1.600" fill="url(#${id}l)"/><rect class="jar-lid" x="1" y="96.400" width="44" height="3.200" rx="1.600" fill="url(#${id}l)"/>`,
+  },
+  "Bottle": {
+    body: "M15,16 L27,16 L27,27 C27,36 40,38 40,50 L40,116 Q40,123 33,123 L9,123 Q2,123 2,116 L2,50 C2,38 15,36 15,27 Z",
+    top: 56, bottom: 116, window: [33.200, 56, 4, 60], shine: "0,0",
+    skin: () => `<path class="pack-white" d="M15,16 L27,16 L27,27 C27,36 40,38 40,50 L40,116 Q40,123 33,123 L9,123 Q2,123 2,116 L2,50 C2,38 15,36 15,27 Z"/>
+      <rect class="pack-c" x="2" y="53" width="38" height="58"/><rect class="pack-panel" x="6" y="66" width="23.500" height="30" rx="2"/>`,
+    lidSvg: id => `<rect class="pack-c" x="13" y="4" width="16" height="13" rx="1.600"/><rect x="13" y="4" width="16" height="13" rx="1.600" fill="url(#${id}s)"/>`,
+  },
 };
 
 let _jarSeq = 0;
@@ -124,7 +175,7 @@ function lidTopPct(kind) {
 // contents (faint above the fill line) instead of its colour. trim = cut most
 // of the empty space above short jars, so they're drawn bigger than true scale
 // where the container is sized to fit (shelves and tiles). Returns "" for containers that aren't presets.
-function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title = "", photo = false, label = "", trim = false, color: chosen = "", form = "" } = {}) {
+function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title = "", photo = false, label = "", trim = false, color: chosen = "", form = "", packs = null } = {}) {
   const J = JARS[kind], S = JAR_SHAPES[kind];
   if (!J) return "";
   const id = `jar${++_jarSeq}`, L = S.lid, H = jarH(kind);
@@ -133,6 +184,9 @@ function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title =
   const color = chosen ? chosen.split(",")[0] : img ? jarColorCached(img) : null;
   const look = contentsLook(chosen, form), k = .7 + J.w / 100;       // bigger bits in bigger containers, so they still read
   const few = J.w < 60 ? k * 1.4 : k;                  // the last few bits in an empty one
+  const asPhoto = photo && img, wrap = J.pack && !asPhoto;        // draw the packaging itself
+  const peek = wrap && packs == null, [wx, wy, ww, wh] = S.window || [];
+  const packColor = J.pack && img ? jarColorCached(img) : null;
   let lid = S.lidSvg ? S.lidSvg(id) : "";
   if (L) {
     const ridges = S.ridges === "v"
@@ -141,12 +195,13 @@ function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title =
     lid = `<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="${L.rx}" fill="url(#${id}l)" class="jar-lid"/>
       <g class="jar-ridges">${ridges}</g>`;
   }
-  return `<svg class="jar${S.tint ? ` tint-${S.tint}` : ""}" viewBox="0 ${y0} ${J.w} ${vh}" width="${J.w * scale}" height="${vh * scale}"
+  return `<svg class="jar${packs === 0 ? " none-left" : ""}${S.tint ? ` tint-${S.tint}` : ""}" viewBox="0 ${y0} ${J.w} ${vh}" width="${J.w * scale}" height="${vh * scale}"
       ${sid != null ? `data-sid="${sid}" data-top="${S.top}" data-bottom="${S.bottom}" data-h="${H}"` : ""}
-      ${img && !chosen ? `data-img="${esc(img)}"` : ""} style="--jw:${J.w};--jh:${vh};${color ? `--jar-fill:${color}` : ""}" role="img" aria-label="${esc(title || kind)}">
+      ${img && !chosen ? `data-img="${esc(img)}"` : ""} ${J.pack && img ? `data-pack="${esc(img)}"` : ""} style="${packColor ? `--pack-fill:${packColor};` : ""}--jw:${J.w};--jh:${vh};${color ? `--jar-fill:${color}` : ""}" role="img" aria-label="${esc(title || kind)}">
     ${title ? `<title>${esc(title)}</title>` : ""}
     <defs>
-      <clipPath id="${id}c"><path d="${S.body}"/></clipPath>
+      <clipPath id="${id}c"><path d="${wrap ? `M${wx},${wy} h${ww} v${wh} h${-ww} Z` : S.body}"/></clipPath>
+      ${J.pack ? `<linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-opacity=".28"/><stop offset=".25" stop-opacity="0"/><stop offset=".7" stop-opacity=".03"/><stop offset="1" stop-opacity=".34"/></linearGradient>` : ""}
       <linearGradient id="${id}l" x1="0" x2="1"><stop offset="0" stop-color="#eef1f4"/><stop offset=".45" stop-color="#b9c0c8"/><stop offset=".75" stop-color="#8d96a0"/><stop offset="1" stop-color="#d7dbe0"/></linearGradient>
       <linearGradient id="${id}w" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eceef0"/><stop offset="1" stop-color="#cfd3d8"/></linearGradient>
       <linearGradient id="${id}t" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4cc3bb"/><stop offset=".6" stop-color="#25a29b"/><stop offset="1" stop-color="#17797a"/></linearGradient>
@@ -156,21 +211,24 @@ function jarSvg(kind, { level = 0, scale = 1.15, sid = null, img = null, title =
       <pattern id="${id}g" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx=".8" cy=".8" r=".35"/><circle cx="2.3" cy="2.1" r=".3"/></pattern>
       ${level > 0 && look.bits && !(photo && img) ? bitsPattern(`${id}m`, look, k) : ""}
     </defs>
-    <path class="jar-glass" d="${S.body}"/>
-    ${photo && img ? `<g clip-path="url(#${id}c)">${photoFill(img, J.w, S, fillY, level)}</g>` : level > 0 ? `<g clip-path="url(#${id}c)">
+    ${wrap ? `${S.skin(id)}<path d="${S.body}" fill="url(#${id}s)"/>` : `<path class="jar-glass" d="${S.body}"/>`}
+    ${peek ? `<rect class="pack-window" x="${wx}" y="${wy}" width="${ww}" height="${wh}"/>` : ""}
+    ${wrap && !peek ? "" : asPhoto ? `<g clip-path="url(#${id}c)">${photoFill(img, J.w, S, fillY, level)}</g>` : level > 0 ? `<g clip-path="url(#${id}c)">
       <rect class="jar-c" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}"/>
       ${look.solid ? `<rect class="jar-gaps" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}"/>` : ""}
       ${look.wet ? "" : `<rect class="jar-grain" x="0" y="${fillY}" width="${J.w}" height="${H - fillY}" fill="url(#${id}${look.bits ? "m" : "g"})"/>`}
       ${look.solid ? looseRow(look, k, J.w, fillY) : `<rect class="jar-surface" x="0" y="${fillY}" width="${J.w}" height="1.2"/>`}</g>`
       : `<g class="jar-left" clip-path="url(#${id}c)">${leftovers(look, few, J.w, S.bottom)}</g>`}
+    ${peek ? `<rect class="pack-frame" x="${wx}" y="${wy}" width="${ww}" height="${wh}"/>` : ""}
     ${S.tint ? `<path class="jar-tint" d="${S.body}"/>` : ""}
     ${(S.threads || []).map(y => `<line class="jar-thread" x1="${L.x + 1.5}" y1="${y}" x2="${L.x + L.w - 1.5}" y2="${y}"/>`).join("")}
-    <path class="jar-shine" d="M${shineFor(kind)}"/>
+    ${J.pack ? "" : `<path class="jar-shine" d="M${shineFor(kind)}"/>`}
     <path class="jar-edge" d="${S.body}"/>
     ${S.extras || ""}
     ${lid}
-    ${level > 0 || (photo && img) ? "" : spill(look, few, J.w, H)}
+    ${level > 0 || asPhoto || packs != null ? "" : spill(look, few, J.w, H)}
     ${label ? jarLabel(kind, label) : ""}
+    ${packs > 1 ? `<g class="pack-badge" transform="translate(${J.w - 9} ${H - 10})"><rect x="-9" y="-8" width="19" height="16" rx="8"/><text x=".5" y="4">×${packs}</text></g>` : ""}
   </svg>`;
 }
 
@@ -323,7 +381,8 @@ function taperedLabel(S, w, cap, text) {
 function jarLabel(kind, text) {
   if (JAR_SHAPES[kind].taper) return taperedLabel(JAR_SHAPES[kind], JARS[kind].w, jarH(kind) * .16, text);
   const S = JAR_SHAPES[kind], w = JARS[kind].w, span = S.bottom - S.top, LH = 1.0, PAD = 2;
-  const boxW = S.labelW || (w - 6) * .84, cap = jarH(kind) * .16;
+  const front = S.window && S.window[0] + 1;           // packaging: stay clear of the level strip
+  const boxW = front ? front - 5 : S.labelW || (w - 6) * .84, cap = jarH(kind) * .16;
   let best = null;
   for (const side of [false, true]) {
     const [len, thick] = side ? [span * .92, boxW] : [boxW, span * .62];
@@ -334,7 +393,7 @@ function jarLabel(kind, text) {
       if (!best || fs > best.fs * (side && !best.side ? 1.2 : 1.02)) best = { fs, side, lines, em };
     }
   }
-  const { fs, side, lines, em } = best, cx = w / 2, cy = (S.top + S.bottom) / 2;
+  const { fs, side, lines, em } = best, cx = (front || w) / 2 + (front ? .5 : 0), cy = (S.top + S.bottom) / 2;
   const bw = em * fs + 2 * PAD, bh = lines.length * LH * fs + PAD;
   return `<g class="jar-label" transform="translate(${cx} ${cy}) rotate(${side ? -90 : -1.5})">
     <rect x="${-bw / 2}" y="${-bh / 2}" width="${bw}" height="${bh}" rx="1.5"/>
@@ -354,10 +413,13 @@ function stockVisual(ing, st, { shelf = false } = {}) {
   const labels = shelf && UI.jarLabels;
   return {
     cls: "v-jar",
-    html: jarSvg(st.container, { level: st.level, img: ing.image, color: ing.color, form: ing.form, title: `${ing.name} · ${st.container} · ${st.level * 10}%`,
+    html: jarSvg(st.container, { level: st.level, img: ing.image, color: ing.color, form: ing.form, packs: st.packs, title: `${ing.name} · ${st.container} · ${stText(st)}`,
       photo: UI.jarPhotos, trim: true, label: labels ? ing.label_name || ing.name : "" }),
   };
 }
+
+// Elsewhere items show their photo, unless they're in store packaging we can draw.
+const packVisual = (ing, st) => JARS[st.container]?.pack ? stockVisual(ing, st) : null;
 
 function jarViewControl() {
   const btn = (key, text, title, off = false) => `<button class="btn ${UI[key] && !off ? "on" : ""}" ${off ? "disabled" : ""} data-act="jar-toggle" data-key="${key}" aria-pressed="${UI[key]}" title="${title}">${text}</button>`;
@@ -391,6 +453,7 @@ function jarColorCached(img) {
   if (typeof c === "string") return c;
   if (!c) _jarColors.set(img, sampleColor(imgSrc(img)).then(col => {
     _jarColors.set(img, col);
+    document.querySelectorAll(`svg.jar[data-pack="${CSS.escape(img)}"]`).forEach(s => s.style.setProperty("--pack-fill", col));
     document.querySelectorAll(`svg.jar[data-img="${CSS.escape(img)}"]`).forEach(s => s.style.setProperty("--jar-fill", col));
     return col;
   }));
@@ -469,9 +532,13 @@ function jarLevelAt(svg, clientY) {
 // look = {img, color, form}: draws them holding that ingredient.
 function containerPicker(value, inputAttrs, look = {}) {
   const other = !!value && !JARS[value];
+  const btn = k => `<button type="button" class="cbtn ${k === value ? "sel" : ""}" data-cpick="${k}" title="${k}${JARS[k].size ? ` (${JARS[k].size})` : ""}">
+      <span class="cicon">${jarSvg(k, { level: 7, scale: 0.4, ...look })}</span><span>${JARS[k].label || k.replace(" Jar", "")}<small>${JARS[k].note || JARS[k].size}</small></span></button>`;
+  const kinds = Object.keys(JARS);
   return `<div class="cpick">
-    ${Object.keys(JARS).map(k => `<button type="button" class="cbtn ${k === value ? "sel" : ""}" data-cpick="${k}" title="${k} (${JARS[k].size})">
-      <span class="cicon">${jarSvg(k, { level: 7, scale: 0.4, ...look })}</span><span>${JARS[k].label || k.replace(" Jar", "")}<small>${JARS[k].note || JARS[k].size}</small></span></button>`).join("")}
+    ${kinds.filter(k => !JARS[k].pack).map(btn).join("")}
+    <span class="cpick-head">Store packaging</span>
+    ${kinds.filter(k => JARS[k].pack).map(btn).join("")}
     <button type="button" class="cbtn ${other ? "sel" : ""}" data-cpick=""><span class="cicon cother-ic">✎</span><span>Other<small>type it</small></span></button>
     <input class="cother" ${inputAttrs} value="${esc(other ? value : "")}" placeholder="Bag, Box, Bottle…" ${other ? "" : "hidden"}>
   </div>`;
@@ -484,7 +551,7 @@ function repaintPickers(el, look) {
 
 // Size to use after picking ``kind``: the preset's, unless a custom size was typed.
 const jarSizeFor = (kind, currentQty) =>
-  JARS[kind] && (!currentQty || PRESET_SIZES.has(currentQty.trim())) ? JARS[kind].size : currentQty;
+  JARS[kind]?.size && (!currentQty || PRESET_SIZES.has(currentQty.trim())) ? JARS[kind].size : currentQty;
 
 // Shared click handling; returns true if it handled the click.
 // onPick(container, qty) saves; "Other…" just reveals the text box.

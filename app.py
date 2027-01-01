@@ -9,6 +9,7 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 
 import auth
 import backup
+import barcode
 import claude_notes
 import db
 import koi_mirror
@@ -34,6 +35,11 @@ def _nf(e):
 
 @app.errorhandler(photo.Unavailable)
 def _unavailable(e):
+    return jsonify({"error": str(e)}), 503
+
+
+@app.errorhandler(barcode.Unavailable)
+def _no_product_db(e):
     return jsonify({"error": str(e)}), 503
 
 
@@ -119,6 +125,25 @@ def lookup():
     if len(q) < 2:
         return jsonify({"generic": [], "products": []})
     return jsonify(sources.lookup(q))
+
+
+@app.get("/api/barcode/<code>")
+def barcode_lookup(code):
+    clean = barcode.clean(code)
+    if not clean:
+        return jsonify({"error": "That isn't a complete barcode. Check the digits."}), 400
+    return jsonify({"code": clean, "product": barcode.product(clean)})
+
+
+@app.post("/api/barcode/read")
+def barcode_read():
+    """The code in a photo; the photo isn't kept."""
+    f = request.files.get("file")
+    try:
+        code = barcode.read(f.read()) if f else ""
+    except Exception:  # noqa: BLE001 - PIL raises many types for bad files
+        return jsonify({"error": "Couldn't open that photo"}), 400
+    return jsonify({"code": code})
 
 
 @app.get("/api/describe")

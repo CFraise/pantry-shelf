@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS ingredients (
     form         TEXT NOT NULL DEFAULT '',         -- what it looks like in a jar, see store.FORMS; '' = powder
     source       TEXT NOT NULL DEFAULT 'manual',   -- manual / mealdb / off
     source_ref   TEXT NOT NULL DEFAULT '',         -- mealdb name / OFF barcode
+    barcodes     TEXT NOT NULL DEFAULT '',         -- packets it comes in, joined by ',' (see barcode.clean)
     notes        TEXT NOT NULL DEFAULT '',
     archived     INTEGER NOT NULL DEFAULT 0,
     koi_item_id  TEXT,
@@ -67,6 +68,7 @@ CREATE TABLE IF NOT EXISTS stock (
     level          INTEGER NOT NULL DEFAULT 10,
     container      TEXT NOT NULL DEFAULT '',
     container_qty  TEXT NOT NULL DEFAULT '',
+    packs          INTEGER,                        -- unopened packets here; NULL = one container with a level. See store._sync_packs
     refill_qty     TEXT NOT NULL DEFAULT '',
     price          REAL,
     updated_at     TEXT NOT NULL
@@ -239,9 +241,11 @@ def init() -> None:
     with tx() as c:
         c.executescript(SCHEMA)
         # Columns added after the first release (also upgrades a restored backup).
-        for table, col in (("ingredients", "label_name"), ("ingredients", "color"), ("ingredients", "form"), ("recipes", "import_uid")):
+        for table, col in (("ingredients", "label_name"), ("ingredients", "color"), ("ingredients", "form"), ("ingredients", "barcodes"), ("recipes", "import_uid")):
             if col not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
                 c.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
+        if "packs" not in {r["name"] for r in c.execute("PRAGMA table_info(stock)")}:
+            c.execute("ALTER TABLE stock ADD COLUMN packs INTEGER")
         if not c.execute("SELECT 1 FROM recipe_collections LIMIT 1").fetchone():
             c.executemany(
                 "INSERT INTO recipe_collections (name, position) VALUES (?, ?)",
