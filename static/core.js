@@ -291,6 +291,35 @@ function tile(ing, st, extra = "", vis = null) {
 }
 
 const fmtDate = iso => iso ? new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "";
+// ── best before / expiry dates ──
+const DATES_SOON = 61;             // days ahead that count as coming up: about 2 months
+const DATE_KINDS = { best: "Best before", expires: "Expires" };
+// Whole days until the date on a spot; negative = past. Noon avoids time zones and clock changes.
+const daysLeft = st => Math.round((new Date(st.best_by + "T12:00") - new Date().setHours(12, 0, 0, 0)) / 864e5);
+// Yellow for best before, red for expires, and a soft version until the day has passed.
+const dateClass = st => `${st.date_kind === "expires" ? "d-exp" : "d-bb"}${daysLeft(st) < 0 ? "" : " soon"}`;
+function dateText(st) {
+  const n = daysLeft(st), far = Math.abs(n), exp = st.date_kind === "expires";
+  const span = far < 61 ? plural(far, "day") : far < 730 ? plural(Math.round(far / 30.4), "month") : plural(Math.round(far / 365), "year");
+  if (n < 0) return exp ? `Expired ${span} ago` : `${span} past best before`;
+  return `${DATE_KINDS[st.date_kind]} ${n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${span}`}`;
+}
+// Spots with something in them whose date has passed or is coming up, soonest first.
+function datedStock() {
+  const out = [];
+  for (const ing of S.ingredients) {
+    if (ing.archived) continue;
+    for (const st of ing.stock) if (st.best_by && st.level > 0 && daysLeft(st) <= DATES_SOON) out.push({ ing, st });
+  }
+  return out.sort((a, b) => a.st.best_by.localeCompare(b.st.best_by) || byName(a.ing, b.ing));
+}
+// The button on the home, kitchen and pantry pages: counts what's past, or what's coming up when nothing is.
+function datesButton() {
+  const all = datedStock(), past = all.filter(x => daysLeft(x.st) < 0), list = past.length ? past : all;
+  const cls = !list.length ? "zero" : `${list.some(x => x.st.date_kind === "expires") ? "d-exp" : "d-bb"}${past.length ? "" : " soon"}`;
+  return `<button class="btn" data-go="#/dates" title="${past.length} past, ${all.length - past.length} coming up">📅 Dates <span class="count ${cls}">${list.length}</span></button>`;
+}
+
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 // ── toasts ──────────────────────────────────────────────────────────────────
@@ -516,6 +545,7 @@ route(/^\/$/, () => {
     <button class="btn primary" data-act="scan">📷 Scan barcode</button>
     <button class="btn primary" data-act="add-ing">+ Add ingredient</button>
     <button class="btn red" data-go="#/low">⚠️ Running low <span class="count ${low.length ? "" : "zero"}">${low.length}</span></button>
+    ${datesButton()}
     <button class="btn amber" data-go="#/putaway">📦 Put away <span class="count ${S.putaway.length ? "" : "zero"}">${S.putaway.length}</span></button>
     <button class="btn" data-go="#/all">📋 Everything</button>
     <button class="btn" data-go="#/duplicates">🔁 Duplicates</button>

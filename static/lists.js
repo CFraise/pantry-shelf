@@ -44,6 +44,38 @@ ACT["low-add-all"] = el => {
 };
 ACT["stock-full"] = el => act(() => api("PATCH", `/api/stock/${el.dataset.sid}`, { level: LMAX }));
 
+// ── best before and expiry dates ────────────────────────────────────────────
+route(/^\/dates$/, () => {
+  const all = datedStock(), past = all.filter(x => daysLeft(x.st) < 0);
+  const groups = [
+    ["Expired", "Past the expiry date", past.filter(x => x.st.date_kind === "expires")],
+    ["Past best before", "Often still fine, so check it first", past.filter(x => x.st.date_kind !== "expires")],
+    ["Coming up", "In the next 2 months", all.filter(x => daysLeft(x.st) >= 0)],
+  ];
+  const row = ({ ing, st }) => `<div class="row clickable dated ${dateClass(st)}" data-act="ing" data-id="${ing.id}">
+      <div class="thumb">${ing.image ? `<img src="${imgSrc(ing.image)}" alt="">` : emojiFor(ing)}</div>
+      <div class="main"><b>${esc(ing.name)}</b><small>${esc(locPath(st.location_id))} · ${stText(st)}</small>
+        <small class="when"><span class="date-tag ${dateClass(st)}">${dateText(st)}</span> <span class="on">${fmtDate(st.best_by + "T12:00")}</span></small></div>
+      <div class="acts">${onAnyList(ing.id) ? `<span class="src">on list</span>`
+        : `<button class="btn small blue" data-act="low-add" data-id="${ing.id}" data-space="${st.space}" aria-label="Add to a grocery list">🛒</button>`}
+        <button class="btn small" data-act="date-gone" data-id="${ing.id}" data-sid="${st.id}">Used up</button></div></div>`;
+  return `<div class="toolbar">${backBtn("#/", "‹ Home")}</div>
+  <header class="page"><h1>📅 Dates</h1><p>Things past their date, or close to it</p></header>
+  <div class="date-key"><span class="date-tag d-exp">Expired</span><span class="date-tag d-bb">Past best before</span>
+    <span class="date-tag d-exp soon">Expires soon</span><span class="date-tag d-bb soon">Best before soon</span></div>
+  ${all.length ? groups.map(([t, sub, list]) => list.length ? `
+    <div class="section-title"><h2>${t}</h2><span class="sub">${sub} · ${list.length}</span></div>
+    <div class="rows">${list.map(row).join("")}</div>` : "").join("")
+    : `<div class="empty-note">Nothing is past its date or due in the next 2 months. To add a date, open an ingredient and fill it in where it's kept.</div>`}`;
+});
+ACT["date-gone"] = async el => {
+  const ing = IX.ing.get(+el.dataset.id), { id, level, packs, space } = ing.stock.find(s => s.id === +el.dataset.sid);
+  await act(() => api("PATCH", `/api/stock/${id}`, { level: 0 }));
+  const actions = [{ label: "Undo", run: () => act(() => api("PATCH", `/api/stock/${id}`, { level, packs, undo: true }), { ok: "Undone" }).catch(() => {}) }];
+  if (!onAnyList(ing.id)) actions.push({ label: "🛒 Add to list", cls: "blue", run: () => addToGrocery([{ ingredient_id: ing.id, source: space }]) });
+  toast(`${ing.name} marked empty`, { actions });
+};
+
 // ── everything: one text row per ingredient, filter by category, sort ──────
 const catKey = ing => ing.category || "";
 const catRank = c => { const i = CATEGORIES.indexOf(c); return c === "" ? 1e6 : i < 0 ? 1e5 : i; };

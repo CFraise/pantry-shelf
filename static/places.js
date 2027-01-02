@@ -47,6 +47,7 @@ route(/^\/kitchen$/, () => {
   const ed = UI.editKitchen;
   return `
   <div class="toolbar">${backBtn("#/", "‹ Home")}<span class="spacer"></span>${shelfSortControl()}
+    ${datesButton()}
     <button class="btn ${ed ? "on" : ""}" data-act="toggle" data-key="editKitchen">${ed ? "✓ Done editing" : "✏️ Edit areas"}</button>
     <button class="btn primary" data-act="add-ing" data-space="kitchen">+ Ingredient</button></div>
   <header class="page"><h1>🍳 Kitchen</h1><p>${areas.length ? "Tap an area to look inside" : "Set up the areas of your kitchen"}</p></header>
@@ -129,6 +130,7 @@ route(/^\/pantry$/, () => {
   const loose = unplaced("pantry");
   return `
   <div class="toolbar">${backBtn("#/", "‹ Home")}<span class="spacer"></span>${shelfSortControl()}
+    ${datesButton()}
     <button class="btn" data-go="#/pantry/archived">🗃️ Archived (${archived})</button>
     <button class="btn ${ed ? "on" : ""}" data-act="toggle" data-key="editPantry">${ed ? "✓ Done editing" : "✏️ Edit shelves & bins"}</button>
     <button class="btn primary" data-act="add-ing" data-space="pantry">+ Ingredient</button></div>

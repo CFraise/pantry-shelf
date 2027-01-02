@@ -72,6 +72,8 @@ CREATE TABLE IF NOT EXISTS stock (
     packs          INTEGER,                        -- unopened packets here; NULL = one container with a level. See store._sync_packs
     refill_qty     TEXT NOT NULL DEFAULT '',
     price          REAL,
+    best_by        TEXT NOT NULL DEFAULT '',       -- YYYY-MM-DD printed on the packet; '' = not filled in
+    date_kind      TEXT NOT NULL DEFAULT 'best',   -- what that date is: best (before) / expires
     updated_at     TEXT NOT NULL
 );
 
@@ -249,6 +251,9 @@ def init() -> None:
                 c.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
         if "packs" not in {r["name"] for r in c.execute("PRAGMA table_info(stock)")}:
             c.execute("ALTER TABLE stock ADD COLUMN packs INTEGER")
+        for col, default in (("best_by", ""), ("date_kind", "best")):
+            if col not in {r["name"] for r in c.execute("PRAGMA table_info(stock)")}:
+                c.execute(f"ALTER TABLE stock ADD COLUMN {col} TEXT NOT NULL DEFAULT '{default}'")
         if "ingredient_id" not in {r["name"] for r in c.execute("PRAGMA table_info(claude_notes)")}:
             c.execute("ALTER TABLE claude_notes ADD COLUMN ingredient_id INTEGER REFERENCES ingredients(id) ON DELETE CASCADE")
         if not c.execute("SELECT 1 FROM recipe_collections LIMIT 1").fetchone():

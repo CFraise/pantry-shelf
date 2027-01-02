@@ -15,6 +15,14 @@ function meter(st) {
 const packStepper = st => `<div class="packs ${lvlClass(st.packs ? LMAX : 0)}"><button type="button" class="btn" data-step="-1" data-psid="${st.id ?? ""}" aria-label="One fewer" ${st.packs ? "" : "disabled"}>−</button>
   <b>${packText(st)}</b><button type="button" class="btn" data-step="1" data-psid="${st.id ?? ""}" aria-label="One more">+</button></div>`;
 
+// Optional date on a spot, and which kind it is. ``attrs(key)`` ties each input to its spot.
+const dateField = (st, attrs) => `<div class="date-field"><select ${attrs("date_kind")} aria-label="Kind of date">${Object.entries(DATE_KINDS).map(([k, l]) =>
+    `<option value="${k}" ${st.date_kind === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+  <input type="date" min="2000-01-01" max="2100-12-31" ${attrs("best_by")} value="${esc(st.best_by)}" aria-label="Date (optional)">
+  ${st.best_by && st.level > 0 ? `<span class="date-tag ${daysLeft(st) <= DATES_SOON ? dateClass(st) : ""}">${dateText(st)}</span>` : ""}</div>`;
+// A typed date changes at every digit of the year ("0002", "0020"…), so wait for a whole one.
+const dateReady = inp => inp.type !== "date" || (!inp.validity.badInput && (!inp.value || inp.value >= "2000"));
+
 // ── detail modal ────────────────────────────────────────────────────────────
 ACT.ing = el => showIngredient(+el.dataset.id);
 
@@ -55,6 +63,7 @@ function showIngredient(id) {
           <label class="field">Refill qty<input data-f="refill_qty" data-sid="${st.id}" value="${esc(st.refill_qty)}" placeholder="2 bags"></label>
           <label class="field">Price to replace<input data-f="price" data-sid="${st.id}" value="${st.price ?? ""}" placeholder="$" inputmode="decimal"></label>
         </div>` : ""}
+        ${dateField(st, k => `data-f="${k}" data-sid="${st.id}"`)}
       </div></div>`;
   }
 
@@ -199,7 +208,7 @@ function showIngredient(id) {
   });
   m.el.addEventListener("change", e => {
     const t = e.target;
-    if (t.dataset.f && t.dataset.sid) patchStock(t.dataset.sid, { [t.dataset.f]: t.value });
+    if (t.dataset.f && t.dataset.sid && dateReady(t)) patchStock(t.dataset.sid, { [t.dataset.f]: t.value });
   });
 
   draw();
@@ -517,8 +526,8 @@ function addIngredient({ name = "", space = null, loc = null, scan = null } = {}
     color: "", form: "", img: null, auto: null, reading: null,      // look in containers; auto = the photo's colour
     d: { name, brand: "", category: "", description: "", source: "manual", source_ref: "" },
     places: {
-      kitchen: { on: space === "kitchen" || !space, location_id: space === "kitchen" ? loc : null, level: LMAX, packs: null, container: "", container_qty: "" },
-      pantry: { on: space === "pantry", location_id: space === "pantry" ? loc : null, level: LMAX, packs: null, container: "", container_qty: "", refill_qty: "", price: "" },
+      kitchen: { on: space === "kitchen" || !space, location_id: space === "kitchen" ? loc : null, level: LMAX, packs: null, container: "", container_qty: "", best_by: "", date_kind: "best" },
+      pantry: { on: space === "pantry", location_id: space === "pantry" ? loc : null, level: LMAX, packs: null, container: "", container_qty: "", refill_qty: "", price: "", best_by: "", date_kind: "best" },
     },
   };
   if (!space) st.places.kitchen.on = true;
@@ -712,7 +721,8 @@ function addIngredient({ name = "", space = null, loc = null, scan = null } = {}
         <label class="field">Container size<input data-k="container_qty" value="${esc(p.container_qty)}" placeholder="500 g"></label>
         ${isP ? `<label class="field">Refill qty<input data-k="refill_qty" value="${esc(p.refill_qty)}" placeholder="1 bag"></label>
         <label class="field">Price to replace<input data-k="price" value="${esc(p.price)}" placeholder="$" inputmode="decimal"></label>` : ""}
-      </div></div>`;
+      </div>
+      ${dateField(p, k => `data-k="${k}"`)}</div>`;
   }
 
   function step3() {
@@ -821,6 +831,7 @@ function addIngredient({ name = "", space = null, loc = null, scan = null } = {}
     const p = st.places[blk.dataset.space];
     if (e.target.matches("[data-on]")) { p.on = e.target.checked; blk.classList.toggle("off", !p.on); }
     else if (e.target.dataset.k === "container_qty") { p.container_qty = e.target.value; p.sized = !!e.target.value.trim(); p.packet = false; }
+    else if (!dateReady(e.target)) return;
     else if (e.target.dataset.k) p[e.target.dataset.k] = e.target.dataset.k === "location_id" ? (+e.target.value || null) : e.target.value;
   });
 

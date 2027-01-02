@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import re
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import barcode
 import db
@@ -78,6 +78,25 @@ def _packs(v):
         return max(0, min(999, int(v)))
     except (TypeError, ValueError):
         raise BadRequest("the number of packets must be a whole number")
+
+
+def _best_by(v) -> str:
+    v = _clean(v)
+    if not v:
+        return ""
+    try:
+        d = date.fromisoformat(v)
+    except ValueError:
+        raise BadRequest("the date must look like 2027-05-31")
+    if not 2000 <= d.year <= 2100:
+        raise BadRequest("check the year on that date")
+    return d.isoformat()
+
+
+def _date_kind(v) -> str:
+    if v not in ("best", "expires"):
+        raise BadRequest("the date is either best before or expires")
+    return v
 
 
 def _sync_packs(vals: dict, now=None) -> dict:
@@ -269,6 +288,7 @@ STOCK_FIELDS = {
     "space": _space,
     "location_id": lambda v: int(v) if v else None, "level": _level, "container": _clean,
     "container_qty": _clean, "refill_qty": _clean, "price": _price, "packs": _packs,
+    "best_by": _best_by, "date_kind": _date_kind,
 }
 
 
@@ -365,6 +385,16 @@ def _note_refill(c, sid: int, iid: int, old: int, new: int) -> None:
               (iid, sid, old, new, db.now()))
 
 
+REFILL_UNDO = timedelta(minutes=10)
+
+
+def _drop_old_date(c, s: dict, level: int) -> None:
+    """Refilling a spot that was empty: its date was on the packet that's gone.
+    Soon after it was emptied it's more likely a mis-tap being put right."""
+    if s["best_by"] and not s["level"] and level and datetime.fromisoformat(s["updated_at"]) < datetime.now() - REFILL_UNDO:
+        c.execute("UPDATE stock SET best_by = '' WHERE id = ?", (s["id"],))
+
+
 def update_stock(sid: int, body: dict) -> dict:
     with db.tx() as c:
         s = db.row(c.execute("SELECT * FROM stock WHERE id = ?", (sid,)))
@@ -376,6 +406,8 @@ def update_stock(sid: int, body: dict) -> dict:
             if not loc or loc["space"] != space:
                 raise BadRequest("location is not in that space")
         body = _sync_packs(body, s["packs"])
+        if "level" in body and not body.get("undo"):
+            _drop_old_date(c, s, _level(body["level"]))
         _update(c, "stock", sid, body, STOCK_FIELDS)
         c.execute("UPDATE stock SET updated_at = ? WHERE id = ?", (db.now(), sid))
         if "level" in body and body.get("packs") is None and not body.get("undo"):
@@ -511,8 +543,10 @@ def consolidate_stock(keep_sid: int, other_sid: int) -> dict:
         if (keep["packs"] is None) != (other["packs"] is None):
             raise BadRequest("one spot counts packets and the other has a level, so they can't be combined")
         packs = None if keep["packs"] is None else _packs(keep["packs"] + other["packs"])
-        c.execute("UPDATE stock SET level = ?, packs = ?, updated_at = ? WHERE id = ?",
-                  (min(db.LEVEL_MAX, keep["level"] + other["level"]), packs, db.now(), keep_sid))
+        # The soonest date of whatever's actually in them.
+        dated = min((s for s in (keep, other) if s["level"] and s["best_by"]), key=lambda s: s["best_by"], default=keep)
+        c.execute("UPDATE stock SET level = ?, packs = ?, best_by = ?, date_kind = ?, updated_at = ? WHERE id = ?",
+                  (min(db.LEVEL_MAX, keep["level"] + other["level"]), packs, dated["best_by"], dated["date_kind"], db.now(), keep_sid))
         c.execute("DELETE FROM stock WHERE id = ?", (other_sid,))
     koi_mirror.push(keep["ingredient_id"])
     return get_ingredient(keep["ingredient_id"])
@@ -672,7 +706,9 @@ def finish_putaway(pid: int, body: dict) -> None:
             sids = [int(body["stock_id"])] if body.get("stock_id") else \
                 [r[0] for r in c.execute("SELECT id FROM stock WHERE ingredient_id = ?", (iid,))]
             for sid in sids:
-                old = c.execute("SELECT level, packs FROM stock WHERE id = ? AND ingredient_id = ?", (sid, iid)).fetchone()
+                old = db.row(c.execute("SELECT * FROM stock WHERE id = ? AND ingredient_id = ?", (sid, iid)))
+                if old:
+                    _drop_old_date(c, old, db.LEVEL_MAX if old["packs"] is not None else level)
                 if old and old["packs"] is not None:
                     c.execute("UPDATE stock SET packs = ?, level = ?, updated_at = ? WHERE id = ?",
                               (_packs(old["packs"] + add), db.LEVEL_MAX, db.now(), sid))
@@ -680,7 +716,7 @@ def finish_putaway(pid: int, body: dict) -> None:
                 c.execute("UPDATE stock SET level = ?, updated_at = ? WHERE id = ? AND ingredient_id = ?",
                           (level, db.now(), sid, iid))
                 if old:
-                    _note_refill(c, sid, iid, old[0], level)
+                    _note_refill(c, sid, iid, old["level"], level)
         c.execute("DELETE FROM putaway WHERE id = ?", (pid,))
     koi_mirror.push(iid)
 

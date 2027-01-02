@@ -752,3 +752,21 @@ svg.jar.none-left { opacity: .4; filter: grayscale(.8); }
 .cap-ribs path { stroke: rgba(0, 0, 0, .28); stroke-width: .6; }
 .firm-line { fill: none; stroke: rgba(0, 0, 0, .22); stroke-width: .8; stroke-linecap: round; }
 .form-group { flex-basis: 100%; color: var(--muted); font-size: .75rem; margin-top: 4px; }
+
+/* ── best before (yellow) and expiry (red) dates; soft until the day has passed ── */
+.date-field { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.date-field select, .date-field input { width: auto; color-scheme: dark; }
+.date-tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: var(--border); white-space: nowrap; }
+.date-tag.d-bb, .btn .count.d-bb { background: var(--gold); color: #111; }
+.date-tag.d-exp, .btn .count.d-exp { background: var(--red); color: #fff; }
+.date-tag.d-bb.soon, .btn .count.d-bb.soon { background: rgba(245, 197, 24, .2); color: #f7d764; }
+.date-tag.d-exp.soon, .btn .count.d-exp.soon { background: rgba(229, 57, 53, .25); color: #ff9d96; }
+.date-key { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.row.dated { border-left-width: 4px; }
+.row.d-bb { border-color: var(--gold); background: rgba(245, 197, 24, .16); }
+.row.d-exp { border-color: var(--red); background: rgba(229, 57, 53, .2); }
+.row.d-bb.soon { border-color: rgba(245, 197, 24, .35); background: rgba(245, 197, 24, .05); }
+.row.d-exp.soon { border-color: rgba(229, 57, 53, .4); background: rgba(229, 57, 53, .07); }
+.row .main .when { margin-top: 4px; }
+.row .main .when .on { display: inline-block; white-space: nowrap; }
+@media (max-width: 520px) { .row.dated .acts { flex-direction: column; align-items: flex-end; } }

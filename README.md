@@ -50,6 +50,7 @@ Runs on the Pi, served at **http://\<pi-ip\>:5010**.
   - where it lives (change it with a drop-down)
   - a 0–10 level meter (tap a segment), plus **Full** / **Empty** buttons
   - container type and size; for the pantry, refill quantity and price to replace
+  - an optional **Best before** or **Expires** date (refilling a spot that was empty clears its old date)
 - **Unopened packets**: tap **Count packets** on a spot to keep a count ("2 tubs") instead of
   a level. A spice can have its jar in the drawer and refills in the pantry. Taking one offers
   to mark the jar full, and taking the last offers to add it to a grocery list; it's
@@ -91,7 +92,7 @@ A three-step wizard:
    then choose a picture from the search results, upload or take a photo, or
    paste an image URL (a web page's link works too, using its main picture).
 3. **Where it lives**: kitchen spot, pantry spot, both or neither, each with a
-   container, a fill level and (for the pantry) a refill quantity and price.
+   container, a fill level, an optional date and (for the pantry) a refill quantity and price.
 
 Two boxes at the end leave a request on the **Claude notes** page: **Claude review
 description** (is the import right, does it read like the others, is the category right)
@@ -103,6 +104,12 @@ Opening the wizard from inside a shelf or bin pre-selects that spot.
 Everything at or below 20%, split into **Empty**, **10% or less** and **20%
 or less**, with a filter for Everywhere / Kitchen / Pantry. Each item has an
 add-to-list button and a Full button, and each section has **Add all to a list**.
+
+### Dates
+Everything whose date has passed or is coming up in the next 2 months, soonest first.
+Yellow is best before and red is expires; both are softer until the day has passed. Empty
+spots aren't listed. The **📅 Dates** button on the home, Kitchen and Pantry pages counts what's
+past its date, or what's coming up when nothing is. **Used up** marks the spot empty.
 
 ### Grocery lists
 - Each list is a card with its store's logo and what's left to buy. Pick the
@@ -338,7 +345,7 @@ static/
   photos.js       Fits ingredient photos to the dark page: removes white backgrounds, frames the rest
   ingredient.js   Ingredient card, add wizard, image picker, add-to-grocery
   scan.js         Scanner on the home page (things coming and going)
-  lists.js        Running low, put away, duplicates, grocery lists
+  lists.js        Running low, dates, put away, duplicates, grocery lists
   recipes.js      Recipe book, import/photo/browse/paste, editor
   units.js        Scaling and US ↔ metric conversion
   cook.js         Cooking mode, "I made this" log
