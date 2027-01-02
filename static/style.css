@@ -770,3 +770,13 @@ svg.jar.none-left { opacity: .4; filter: grayscale(.8); }
 .row .main .when { margin-top: 4px; }
 .row .main .when .on { display: inline-block; white-space: nowrap; }
 @media (max-width: 520px) { .row.dated .acts { flex-direction: column; align-items: flex-end; } }
+
+/* ── packing and chore lists ── */
+.store-logo.k-packing { background: #2b2f57; } .store-logo.k-chores { background: #4a2f5c; }
+.kind-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 3px solid transparent; border-radius: 12px; padding: 4px; color: var(--muted); font-size: .8rem; }
+.kind-pick.on { border-color: var(--gold); color: var(--text); }
+.store-field[hidden] { display: none; }
+
+/* a spot that tops up another one */
+.refill-tag { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); background: var(--accent); color: #fff; font-size: .6rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .4px; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }

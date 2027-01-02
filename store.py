@@ -289,6 +289,7 @@ STOCK_FIELDS = {
     "location_id": lambda v: int(v) if v else None, "level": _level, "container": _clean,
     "container_qty": _clean, "refill_qty": _clean, "price": _price, "packs": _packs,
     "best_by": _best_by, "date_kind": _date_kind,
+    "refill": lambda v: 1 if v else 0,
 }
 
 
@@ -480,7 +481,7 @@ def delete_purchase(pid: int) -> None:
 
 def duplicates() -> dict:
     """Two kinds: one ingredient kept in several spots in the same space
-    (could be consolidated), and separate ingredients whose names look like
+    (could be consolidated; a spot that refills another doesn't count), and separate ingredients whose names look like
     the same thing (could be merged)."""
     with db.tx() as c:
         ings = db.rows(c.execute("SELECT id, name, image, brand, archived FROM ingredients"))
@@ -488,6 +489,8 @@ def duplicates() -> dict:
     by_id = {i["id"]: i for i in ings}
     groups = defaultdict(list)
     for s in stock:
+        if s["refill"]:
+            continue
         groups[(s["ingredient_id"], s["space"], s["packs"] is None)].append(s)
     spread = [{"ingredient": by_id[iid], "space": space, "stock": rows}
               for (iid, space, _), rows in groups.items() if len(rows) > 1 and iid in by_id]
@@ -554,20 +557,47 @@ def consolidate_stock(keep_sid: int, other_sid: int) -> dict:
 
 # ── grocery lists ─────────────────────────────────────────────────────────────
 
+LIST_KINDS = {"grocery": "", "packing": "Packing · ", "chores": "Chores · "}      # and how an unnamed one starts
+
+
+def _list_kind(v) -> str:
+    if v not in LIST_KINDS:
+        raise BadRequest("unknown kind of list")
+    return v
+
+
 def create_list(body: dict) -> dict:
     created = db.now()
-    name = _clean(body.get("name")) or datetime.now().strftime("%a %b %-d, %Y")
+    kind = _list_kind(body.get("kind") or "grocery")
+    name = _clean(body.get("name")) or LIST_KINDS[kind] + datetime.now().strftime("%a %b %-d, %Y")
     with db.tx() as c:
-        cur = c.execute("INSERT INTO grocery_lists (name, store, pinned, created_at) VALUES (?, ?, ?, ?)",
-                        (name, _clean(body.get("store")), 1 if body.get("pinned") else 0, created))
+        cur = c.execute("INSERT INTO grocery_lists (name, store, kind, pinned, created_at) VALUES (?, ?, ?, ?, ?)",
+                        (name, _clean(body.get("store")), kind, 1 if body.get("pinned") else 0, created))
         return db.row(c.execute("SELECT * FROM grocery_lists WHERE id = ?", (cur.lastrowid,)))
+
+
+def copy_list(lid: int, body: dict) -> dict:
+    """A new list with the same items, none ticked. ``saved``: one to keep and
+    start others from. ``replace``: the saved list this one takes over from."""
+    with db.tx() as c:
+        src = db.row(c.execute("SELECT * FROM grocery_lists WHERE id = ?", (lid,)))
+        if not src:
+            raise NotFound("list not found")
+        new = c.execute("INSERT INTO grocery_lists (name, store, kind, saved, created_at) VALUES (?, ?, ?, ?, ?)",
+                        (_clean(body.get("name")) or src["name"], src["store"], src["kind"], 1 if body.get("saved") else 0, db.now())).lastrowid
+        c.execute("INSERT INTO grocery_items (list_id, ingredient_id, recipe_id, text, qty, source, position) "
+                  "SELECT ?, ingredient_id, recipe_id, text, qty, source, position FROM grocery_items "
+                  "WHERE list_id = ? ORDER BY position, id", (new, lid))
+        if body.get("saved") and body.get("replace"):
+            c.execute("DELETE FROM grocery_lists WHERE id = ? AND saved = 1 AND id != ?", (int(body["replace"]), lid))
+        return db.row(c.execute("SELECT * FROM grocery_lists WHERE id = ?", (new,)))
 
 
 def update_list(lid: int, body: dict) -> dict:
     with db.tx() as c:
         _update(c, "grocery_lists", lid, body, {
             "name": lambda v: _clean(v) or "Grocery list", "store": _clean,
-            "pinned": lambda v: 1 if v else 0,
+            "pinned": lambda v: 1 if v else 0, "kind": _list_kind,
         })
         if "done" in body:
             c.execute("UPDATE grocery_lists SET done_at = ? WHERE id = ?",
@@ -576,7 +606,7 @@ def update_list(lid: int, body: dict) -> dict:
         if not lst:
             raise NotFound("list not found")
         # On finishing: which bought, tracked ingredients aren't queued for put-away yet?
-        if body.get("done"):
+        if body.get("done") and lst["kind"] == "grocery":
             lst["putaway_candidates"] = db.rows(c.execute(
                 "SELECT DISTINCT gi.ingredient_id, gi.qty, gi.text FROM grocery_items gi "
                 "WHERE gi.list_id = ? AND gi.checked = 1 AND gi.ingredient_id IS NOT NULL "
@@ -603,6 +633,8 @@ def add_list_item(lid: int, body: dict) -> dict:
         lst = db.row(c.execute("SELECT * FROM grocery_lists WHERE id = ?", (lid,)))
         if not lst:
             raise NotFound("list not found")
+        if lst["kind"] != "grocery":              # "Rice" on a packing list isn't something to buy
+            iid = None
         if iid:
             ing = db.row(c.execute("SELECT name FROM ingredients WHERE id = ?", (iid,)))
             if not ing:
@@ -632,10 +664,12 @@ def update_list_item(item_id: int, body: dict) -> dict:
     """Checking a tracked item logs a purchase (unchecking removes it again).
     The reply says whether to offer adding it to the put-away list."""
     with db.tx() as c:
-        it = db.row(c.execute("SELECT gi.*, gl.store, gl.pinned FROM grocery_items gi "
+        it = db.row(c.execute("SELECT gi.*, gl.store, gl.kind, gl.saved FROM grocery_items gi "
                               "JOIN grocery_lists gl ON gl.id = gi.list_id WHERE gi.id = ?", (item_id,)))
         if not it:
             raise NotFound("item not found")
+        if it["saved"] and "checked" in body:
+            raise BadRequest("start a new list from this one to tick things off")
         _update(c, "grocery_items", item_id, body, {
             "text": lambda v: _clean(v) or it["text"], "qty": _clean,
             "ingredient_id": lambda v: int(v) if v else None, "position": int,
@@ -645,7 +679,7 @@ def update_list_item(item_id: int, body: dict) -> dict:
             iid = body.get("ingredient_id", it["ingredient_id"])
             if body["checked"]:
                 pid = None
-                if iid:
+                if iid and it["kind"] == "grocery":
                     price = c.execute("SELECT price FROM stock WHERE ingredient_id = ? AND price IS NOT NULL "
                                       "LIMIT 1", (iid,)).fetchone()
                     pid = c.execute(

@@ -229,7 +229,7 @@ ACT.merge = async el => {
     { ok: "Merged" });
 };
 
-// ── grocery lists ───────────────────────────────────────────────────────────
+// ── grocery, packing and chore lists ───────────────────────────────────────────────────────────
 // A store's logo is found from the list's store, or failing that its name ("Costco run").
 const STORES = [["Costco", "costco.svg", /costco/i], ["Superstore", "superstore.png", /super\s?store|\brcss\b/i],
   ["Home Depot", "home-depot.svg", /home depot/i], ["IKEA", "ikea.svg", /\bikea\b/i], ["Canadian Tire", "canadian-tire.png", /canadian tire/i]];
@@ -237,12 +237,38 @@ const GROCERY_LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20,3
   <path d="M39,30 q-4,-18 3,-23 q4,6 2,12 q5,-6 10,-5 q0,11 -9,16 Z" fill="#4aa345"/><circle cx="33" cy="24" r="8" fill="#e04a35"/><path d="M33,17 q1,-4 4,-5" stroke="#2f7a35" stroke-width="2" fill="none"/>
   <path d="M11,28 h42 l-3,30 q-.5,3 -3.500,3 h-29 q-3,0 -3.500,-3 Z" fill="#d9a566"/><path d="M11,28 h42 l-.6,6 h-40.800 Z" fill="#bf8748"/>
   <path d="M32,54 q-9,-6 -9,-11 q0,-4 4,-4 q3,0 5,3 q2,-3 5,-3 q4,0 4,4 q0,5 -9,11 Z" fill="#fff" opacity=".85"/></svg>`;
+const PACKING_LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M23,17 v-7 q0,-4 4,-4 h10 q4,0 4,4 v7" fill="none" stroke="#d9dbe8" stroke-width="3.500"/>
+  <rect x="7" y="16" width="50" height="38" rx="6" fill="#3f8fd0"/><path d="M7,40 h50 v8 q0,6 -6,6 h-38 q-6,0 -6,-6 Z" fill="#3279b5"/><path d="M17,16 h6 v38 h-6 Z M41,16 h6 v38 h-6 Z" fill="#8a5a33"/>
+  <rect x="17.500" y="30" width="5" height="6" rx="1" fill="#f5c518"/><rect x="41.500" y="30" width="5" height="6" rx="1" fill="#f5c518"/><circle cx="16" cy="57" r="3" fill="#22223a"/><circle cx="48" cy="57" r="3" fill="#22223a"/>
+  <path d="M32,24 l2,4.300 4.700,.5 -3.500,3.200 1,4.700 -4.200,-2.400 -4.200,2.400 1,-4.700 -3.500,-3.200 4.700,-.5 Z" fill="#fff" opacity=".9"/></svg>`;
+const CHORES_LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M47,4 L36,32" stroke="#c98d4e" stroke-width="4" stroke-linecap="round"/><path d="M29,30 l14,5.500 -2,6 -15,-6 Z" fill="#e04a35"/>
+  <path d="M26,35 l15,6 q0,10 -6,19 q-13,1 -23,-8 q9,-6 14,-17 Z" fill="#f2c14e"/><path d="M28,41 q-3,9 -9,14 M33,43 q-1,8 -6,15 M38,44 q0,8 -4,15" stroke="#c9962b" stroke-width="1.800" fill="none"/>
+  <circle cx="51" cy="44" r="6" fill="#bfe3ff" opacity=".9"/><circle cx="57" cy="33" r="3.500" fill="#bfe3ff" opacity=".75"/><circle cx="49" cy="55" r="3" fill="#bfe3ff" opacity=".65"/><path d="M12,8 l2,5 5,2 -5,2 -2,5 -2,-5 -5,-2 5,-2 Z" fill="#fff"/></svg>`;
+const LIST_KINDS = {
+  grocery: { name: "Groceries", icon: "🛒", logo: GROCERY_LOGO, done: "In the cart", clear: "Everything's in the cart 🎉", finish: "✓ Done shopping" },
+  packing: { name: "Packing", icon: "🧳", logo: PACKING_LOGO, done: "Packed", clear: "Everything's packed 🎉", finish: "✓ Done packing" },
+  chores: { name: "Chores", icon: "🧹", logo: CHORES_LOGO, done: "Done", clear: "All done 🎉", finish: "✓ All done" },
+};
+// What kind of list it is, in the same box as the store; only groceries have a store.
+const kindField = value => `<div class="store-field"><span class="clabel">Kind of list</span><div class="store-picks">${Object.entries(LIST_KINDS).map(([k, v]) =>
+  `<button type="button" class="kind-pick ${k === value ? "on" : ""}" data-kind="${k}" aria-pressed="${k === value}"><span class="store-logo generic k-${k}">${v.logo}</span>${v.name}</button>`).join("")}</div>
+  <input type="hidden" name="kind" value="${value}"></div>`;
+document.addEventListener("click", e => {
+  const b = e.target.closest(".kind-pick");
+  if (!b) return;
+  const form = b.closest("form");
+  form.elements.kind.value = b.dataset.kind;
+  $$(".kind-pick", form).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+  form.elements.store.closest(".store-field").hidden = b.dataset.kind !== "grocery";
+});
+
 function storeLogo(l) {
+  if (l.kind !== "grocery") return `<span class="store-logo generic k-${l.kind}">${LIST_KINDS[l.kind].logo}</span>`;
   const s = (l.store && STORES.find(([, , re]) => re.test(l.store))) || (!l.store && STORES.find(([, , re]) => re.test(l.name)));
   return s ? `<span class="store-logo"><img src="/static/stores/${s[1]}" alt="${s[0]}"></span>` : `<span class="store-logo generic">${GROCERY_LOGO}</span>`;
 }
 // The Store box, with a logo to tap for each store we know.
-const storeField = value => `<div class="store-field"><span class="clabel">Store</span><div class="store-picks">${STORES.map(([n, f, re]) =>
+const storeField = (value, hidden) => `<div class="store-field" ${hidden ? "hidden" : ""}><span class="clabel">Store</span><div class="store-picks">${STORES.map(([n, f, re]) =>
   `<button type="button" class="store-pick ${re.test(value || "") ? "on" : ""}" data-store="${n}" title="${n}"><img src="/static/stores/${f}" alt="${n}"></button>`).join("")}</div>
   <input name="store" value="${esc(value || "")}" placeholder="Tap a logo, or type another store" aria-label="Store"></div>`;
 document.addEventListener("click", e => {
@@ -261,7 +287,7 @@ const PREVIEW = 6;
 function listPreview(l) {
   // What's left to buy; a finished list shows what was on it.
   const items = l.done_at ? l.items : l.items.filter(i => !i.checked);
-  if (!items.length) return `<div class="lp-none">${l.items.length ? "Everything's in the cart 🎉" : "Nothing on it yet"}</div>`;
+  if (!items.length) return `<div class="lp-none">${l.items.length ? LIST_KINDS[l.kind].clear : "Nothing on it yet"}</div>`;
   const n = items.length > PREVIEW ? PREVIEW - 1 : items.length;       // the last row says how many more
   return `<div class="lp">${items.slice(0, n).map(i => {
     const ing = IX.ing.get(i.ingredient_id);
@@ -269,36 +295,42 @@ function listPreview(l) {
   }).join("")}${items.length > n ? `<div class="muted"><span class="lp-pic"></span>+ ${items.length - n} more</div>` : ""}</div>`;
 }
 
+const listStore = l => l.kind === "grocery" && l.store ? esc(l.store) + " · " : "";
 function listCard(l) {
   const total = l.items.length, done = l.items.filter(i => i.checked).length;
   return `<button class="list-card ${l.pinned ? "pinned" : ""}" data-go="#/grocery/${l.id}">
     <div class="lc-head">${storeLogo(l)}<div><b>${l.pinned ? "📌 " : ""}${esc(l.name)}</b>
-      <small>${esc(l.store ? l.store + " · " : "")}${l.done_at ? `finished ${fmtDate(l.done_at)}` : `started ${fmtDate(l.created_at)}`}</small></div></div>
+      <small>${listStore(l)}${l.saved ? `saved ${fmtDate(l.created_at)}` : l.done_at ? `finished ${fmtDate(l.done_at)}` : `started ${fmtDate(l.created_at)}`}</small></div></div>
     ${listPreview(l)}
-    <div class="progress"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
-    <small>${done}/${total} checked</small></button>`;
+    ${l.saved ? `<small>${plural(total, "item")}</small>` : `<div class="progress"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
+    <small>${done}/${total} checked</small>`}</button>`;
 }
 
 route(/^\/grocery$/, () => {
-  const pinned = S.lists.filter(l => l.pinned && !l.done_at);
-  const active = S.lists.filter(l => !l.pinned && !l.done_at);
+  const pinned = openLists().filter(l => l.pinned), active = openLists().filter(l => !l.pinned);
+  const saved = S.lists.filter(l => l.saved).sort(byName);
   const finished = S.lists.filter(l => l.done_at);
   return `<div class="toolbar">${backBtn("#/", "‹ Home")}<span class="spacer"></span>
     <button class="btn amber" data-go="#/putaway">📦 Put away (${S.putaway.length})</button>
     <button class="btn primary" data-act="new-list">+ New list</button></div>
-  <header class="page"><h1>🛒 Grocery Lists</h1><p>Tick things off as you shop</p></header>
-  ${pinned.length ? `<div class="section-title"><h2>📌 Staples</h2><span class="sub">Pinned lists you reuse</span></div>
+  <header class="page"><h1>🛒 Lists</h1><p>Groceries, packing and chores</p></header>
+  ${pinned.length ? `<div class="section-title"><h2>📌 Pinned</h2><span class="sub">Lists you keep reusing</span></div>
     <div class="list-cards">${pinned.map(listCard).join("")}</div>` : ""}
-  <div class="section-title"><h2>Lists</h2></div>
-  ${active.length ? `<div class="list-cards">${active.map(listCard).join("")}</div>`
-    : `<div class="empty-note">No open lists. Start one, or add things from the pantry, Running Low or a recipe.</div>`}
+  ${Object.entries(LIST_KINDS).map(([k, v]) => {
+    const some = active.filter(l => l.kind === k);
+    if (!some.length && k !== "grocery") return "";
+    return `<div class="section-title"><h2>${v.icon} ${v.name}</h2></div>${some.length ? `<div class="list-cards">${some.map(listCard).join("")}</div>`
+      : `<div class="empty-note">No open grocery lists. Start one, or add things from the pantry, Running Low or a recipe.</div>`}`;
+  }).join("")}
+  ${saved.length ? `<div class="section-title"><h2>💾 Saved</h2><span class="sub">Open one to start a new list from it</span></div>
+    <div class="list-cards">${saved.map(listCard).join("")}</div>` : ""}
   <div style="text-align:center;margin-top:20px"><button class="btn" data-go="#/grocery/finished">🧾 Finished lists (${finished.length})</button></div>`;
 });
 
 route(/^\/grocery\/finished$/, () => {
   const finished = S.lists.filter(l => l.done_at);
-  return `<div class="toolbar">${backBtn("#/grocery", "‹ Grocery lists")}</div>
-  <header class="page"><h1>🧾 Finished Lists</h1><p>What you bought on past trips</p></header>
+  return `<div class="toolbar">${backBtn("#/grocery", "‹ Lists")}</div>
+  <header class="page"><h1>🧾 Finished Lists</h1><p>Open one to look back, or use it again</p></header>
   ${finished.length ? `<div class="list-cards">${finished.map(listCard).join("")}</div>` : `<div class="empty-note">No finished lists yet.</div>`}`;
 });
 
@@ -308,39 +340,43 @@ route(/^\/grocery\/(\d+)$/, (p, id) => {
   const l = IX.list.get(+id);
   if (!l) return `<div class="empty-note">That list is gone. ${backBtn("#/grocery")}</div>`;
   const open = l.items.filter(i => !i.checked), done = l.items.filter(i => i.checked);
-  const fin = !!l.done_at;
+  const fin = !!l.done_at, K = LIST_KINDS[l.kind], shop = l.kind === "grocery";
   window.afterRender = () => wireAddItem(l);
   const lowNotOn = lowStock().filter(x => !onAnyList(x.ing.id));
   const lowCount = new Set(lowNotOn.map(x => x.ing.id)).size;
   return `<div class="toolbar">${backBtn(fin ? "#/grocery/finished" : "#/grocery", "‹ Lists")}<span class="spacer"></span>
     <button class="btn small" data-act="list-edit" data-id="${l.id}">✏️ Edit</button>
-    ${!fin ? `<button class="btn small ${l.pinned ? "on" : ""}" data-act="list-pin" data-id="${l.id}">📌 ${l.pinned ? "Pinned" : "Pin"}</button>` : ""}
+    ${!fin && !l.saved ? `<button class="btn small ${l.pinned ? "on" : ""}" data-act="list-pin" data-id="${l.id}">📌 ${l.pinned ? "Pinned" : "Pin"}</button>` : ""}
     <button class="btn small red" data-act="list-del" data-id="${l.id}">🗑️</button></div>
   <header class="page list-head">${storeLogo(l)}<h1>${l.pinned ? "📌 " : ""}${esc(l.name)}</h1>
-    <p>${esc(l.store ? l.store + " · " : "")}Started ${fmtDate(l.created_at)}${fin ? ` · Finished ${fmtDate(l.done_at)}` : ""}</p></header>
+    <p>${listStore(l)}${l.saved ? "Saved" : "Started"} ${fmtDate(l.created_at)}${fin ? ` · Finished ${fmtDate(l.done_at)}` : ""}</p></header>
   ${!fin ? `<form class="add-item" id="add-item">
       <input id="ai-text" list="ing-names" placeholder="Add an item…" autocomplete="off">
       <input id="ai-qty" class="qty" placeholder="Qty">
       <button class="btn primary">Add</button>
-      <datalist id="ing-names">${S.ingredients.filter(i => !i.archived).map(i => `<option value="${esc(i.name)}">`).join("")}</datalist></form>
-    ${lowCount ? `<div><button class="btn small red" data-act="list-add-low" data-id="${l.id}">⚠️ Add ${plural(lowCount, "low item")} not on a list yet</button></div>` : ""}` : ""}
-  <div class="rows">${open.map(checkRow).join("")}</div>
-  ${!open.length && !fin ? `<div class="empty-note">${done.length ? "All done! 🎉" : "Empty list."}</div>` : ""}
-  ${done.length ? `<div class="section-title"><h2 style="font-size:.95rem">In the cart</h2><span class="sub">${done.length}</span></div>
-    <div class="rows">${done.map(checkRow).join("")}</div>` : ""}
+      <datalist id="ing-names">${!shop ? "" : S.ingredients.filter(i => !i.archived).map(i => `<option value="${esc(i.name)}">`).join("")}</datalist></form>
+    ${lowCount && shop && !l.saved ? `<div><button class="btn small red" data-act="list-add-low" data-id="${l.id}">⚠️ Add ${plural(lowCount, "low item")} not on a list yet</button></div>` : ""}` : ""}
+  <div class="rows">${open.map(i => checkRow(i, l.saved)).join("")}</div>
+  ${!open.length && !fin ? `<div class="empty-note">${done.length ? K.clear : "Nothing on it yet."}</div>` : ""}
+  ${done.length ? `<div class="section-title"><h2 style="font-size:.95rem">${K.done}</h2><span class="sub">${done.length}</span></div>
+    <div class="rows">${done.map(i => checkRow(i)).join("")}</div>` : ""}
   <div class="toolbar" style="justify-content:center;margin-top:10px">
-    ${fin ? `<button class="btn" data-act="list-reopen" data-id="${l.id}">↩️ Reopen list</button>`
-      : l.pinned ? `<button class="btn" data-act="list-reset" data-id="${l.id}" ${done.length ? "" : "disabled"}>↺ Uncheck all for next trip</button>
-                    <button class="btn" data-act="list-putaway" data-id="${l.id}" ${done.length ? "" : "disabled"}>📦 Put away checked items</button>`
-      : `<button class="btn primary" data-act="list-done" data-id="${l.id}">✓ Done shopping</button>`}</div>`;
+    ${l.saved ? `<button class="btn primary" data-act="list-use" data-id="${l.id}" ${l.items.length ? "" : "disabled"}>+ Start a new list from this</button>`
+      : `${fin ? `<button class="btn primary" data-act="list-use" data-id="${l.id}" ${l.items.length ? "" : "disabled"}>+ Use again as a new list</button>
+          <button class="btn" data-act="list-reopen" data-id="${l.id}">↩️ Reopen list</button>`
+        : `${l.pinned ? "" : `<button class="btn primary" data-act="list-done" data-id="${l.id}">${K.finish}</button>`}
+          ${l.pinned || !shop ? `<button class="btn" data-act="list-reset" data-id="${l.id}" ${done.length ? "" : "disabled"}>↺ Uncheck all</button>` : ""}
+          ${l.pinned && shop ? `<button class="btn" data-act="list-putaway" data-id="${l.id}" ${done.length ? "" : "disabled"}>📦 Put away checked items</button>` : ""}`}
+        <button class="btn" data-act="list-save" data-id="${l.id}" ${l.items.length ? "" : "disabled"} title="Keep an unticked copy to start new lists from">💾 Save to reuse</button>`}</div>`;
 });
 
-function checkRow(it) {
+// ``plain``: on a saved list, where nothing gets ticked.
+function checkRow(it, plain = false) {
   const ing = it.ingredient_id ? IX.ing.get(it.ingredient_id) : null;
   const where = ing && ing.stock.length ? ing.stock.map(s => locPath(s.location_id, { space: true })).join(" · ") : "";
   const recipe = it.recipe_id ? IX.recipe.get(it.recipe_id) : null;
   return `<div class="check-row ${it.checked ? "done" : ""}">
-    <button class="box" data-act="check" data-id="${it.id}" data-checked="${it.checked}">${it.checked ? "✓" : ""}</button>
+    ${plain ? `<span class="muted">•</span>` : `<button class="box" data-act="check" data-id="${it.id}" data-checked="${it.checked}" aria-label="${it.checked ? "Untick" : "Tick"} ${esc(it.text)}">${it.checked ? "✓" : ""}</button>`}
     ${ing ? `<div class="thumb" data-act="ing" data-id="${ing.id}" style="cursor:pointer">${ing.image ? `<img src="${imgSrc(ing.image)}">` : emojiFor(ing)}</div>` : ""}
     <div class="main"><b>${esc(it.text)}</b>${it.qty ? ` <span class="muted">· ${esc(it.qty)}</span>` : ""}
       <small style="display:block">${it.source !== "manual" ? `<span class="src ${esc(it.source)}">${esc(it.source)}</span> ` : ""}${recipe ? `for ${esc(recipe.title)} ` : ""}${esc(where)}</small></div>
@@ -354,7 +390,7 @@ function wireAddItem(l) {
     e.preventDefault();
     const text = $("#ai-text").value.trim(), qty = $("#ai-qty").value.trim();
     if (!text) return;
-    const ing = S.ingredients.find(i => i.name.toLowerCase() === text.toLowerCase());
+    const ing = l.kind === "grocery" && S.ingredients.find(i => i.name.toLowerCase() === text.toLowerCase());
     const src = ing ? (ing.stock.some(s => s.space === "pantry") ? "pantry" : ing.stock.length ? "kitchen" : "manual") : "manual";
     await act(() => api("POST", `/api/lists/${l.id}/items`, { text, qty, ingredient_id: ing ? ing.id : null, source: src }));
     $("#ai-text").focus();
@@ -374,9 +410,24 @@ ACT["item-del"] = el => act(() => api("DELETE", `/api/items/${el.dataset.id}`));
 ACT["list-pin"] = el => act(() => api("PATCH", `/api/lists/${el.dataset.id}`, { pinned: !IX.list.get(+el.dataset.id).pinned }));
 ACT["list-reset"] = el => act(() => api("POST", `/api/lists/${el.dataset.id}/reset`));
 ACT["list-reopen"] = el => act(() => api("PATCH", `/api/lists/${el.dataset.id}`, { done: false }));
+ACT["list-use"] = async el => {
+  const l = IX.list.get(+el.dataset.id);
+  const v = await promptBox(`New list from “${l.name}”`, [{ name: "name", label: "Name", value: l.name }], { submit: "Create" });
+  if (!v) return;
+  const made = await act(() => api("POST", `/api/lists/${l.id}/copy`, v));
+  go(`/grocery/${made.id}`);
+};
+// Keeps an unticked copy; this list carries on as it is.
+ACT["list-save"] = async el => {
+  const l = IX.list.get(+el.dataset.id);
+  const old = S.lists.find(x => x.saved && x.kind === l.kind && x.name.trim().toLowerCase() === l.name.trim().toLowerCase());
+  if (old && !await confirmBox(`You already have a saved “${old.name}” with ${plural(old.items.length, "item")}. Replace it with this one (${plural(l.items.length, "item")})?`, { yes: "Replace" })) return;
+  const made = await act(() => api("POST", `/api/lists/${l.id}/copy`, { saved: true, replace: old?.id }));
+  toast(`Saved “${made.name}”. It's under Saved on the Lists page.`, { actions: [{ label: "Open", run: () => go(`/grocery/${made.id}`) }] });
+};
 ACT["list-edit"] = async el => {
   const l = IX.list.get(+el.dataset.id);
-  const v = await promptBox("Edit list", [{ name: "name", label: "Name", value: l.name }, { name: "store", type: "store", value: l.store }]);
+  const v = await promptBox("Edit list", [{ name: "kind", type: "kind", value: l.kind }, { name: "name", label: "Name", value: l.name }, { name: "store", type: "store", value: l.store, hidden: l.kind !== "grocery" }]);
   if (v) act(() => api("PATCH", `/api/lists/${l.id}`, v));
 };
 ACT["list-del"] = async el => {

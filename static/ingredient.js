@@ -56,6 +56,7 @@ function showIngredient(id) {
           ${counted ? "" : `<button class="btn small green" data-full="${st.id}">Full</button>
           <button class="btn small red" data-empty="${st.id}">Empty</button>`}
           <button class="btn small" data-track="${st.id}" title="${counted ? "Show how full one container is" : "Count unopened packets instead of how full it is"}">${counted ? "📏 Use a level" : "🔢 Count packets"}</button>
+          ${!counted && (st.refill || ing.stock.length > 1) ? `<button class="btn small ${st.refill ? "on" : ""}" data-refillspot="${st.id}" aria-pressed="${!!st.refill}" title="This one tops up the other spot, so it isn't a duplicate">♻️ Refill${st.refill ? " for the other spot" : ""}</button>` : ""}
           <span class="spacer"></span>
           <button class="btn small" data-delstock="${st.id}" title="Remove this spot">✕ Remove spot</button>
         </div>
@@ -71,12 +72,12 @@ function showIngredient(id) {
     const ing = IX.ing.get(id);
     if (!ing) { closeModal(m); return; }
     const block = (space, label, emoji) => {
-      const rows = ing.stock.filter(s => s.space === space);
+      const rows = ing.stock.filter(s => s.space === space), both = rows.filter(s => !s.refill);
       return `<div class="space-block"><h3>${emoji} ${label}
           <span class="spacer" style="flex:1"></span>
           <button class="btn small" data-addstock="${space}">+ ${rows.length ? "Another spot" : `Keep in ${label.toLowerCase()}`}</button></h3>
         ${rows.length ? rows.map(stockRow).join("") : `<span class="muted" style="font-size:.85rem">Not kept in the ${label.toLowerCase()}.</span>`}
-        ${rows.length > 1 && new Set(rows.map(s => s.packs == null)).size === 1 ? `<span class="muted" style="font-size:.8rem">🔁 In ${rows.length} spots, could be consolidated (see Duplicates).</span>` : ""}</div>`;
+        ${both.length > 1 && new Set(both.map(s => s.packs == null)).size === 1 ? `<span class="muted" style="font-size:.8rem">🔁 In ${both.length} spots, could be consolidated (see Duplicates).</span>` : ""}</div>`;
     };
     const onList = activeLists().filter(l => l.items.some(i => i.ingredient_id === id && !i.checked));
     const inPutaway = S.putaway.some(p => p.ingredient_id === id);
@@ -146,6 +147,7 @@ function showIngredient(id) {
       const st = IX.ing.get(id).stock.find(s => s.id === +d.track);
       return patchStock(d.track, { packs: st.packs == null ? (st.level ? 1 : 0) : null });
     }
+    if (d.refillspot) return patchStock(d.refillspot, { refill: !IX.ing.get(id).stock.find(s => s.id === +d.refillspot).refill });
     if (d.step) {
       const ing = IX.ing.get(id), st = ing.stock.find(s => s.id === +d.psid), n = Math.max(0, st.packs + +d.step);
       await patchStock(d.psid, { packs: n, level: n ? LMAX : 0 });
@@ -858,7 +860,7 @@ function addToGrocery(items, { title } = {}) {
     if (!t) return;
     let lid = t.dataset.list ? +t.dataset.list : null;
     if ("newlist" in t.dataset) {
-      const v = await newListPrompt();
+      const v = await newListPrompt("grocery");
       if (!v) return;
       lid = v.id;
     }
@@ -878,11 +880,13 @@ function addToGrocery(items, { title } = {}) {
   });
 }
 
-async function newListPrompt() {
-  const v = await promptBox("New grocery list", [
+// ``kind``: already decided, so don't ask.
+async function newListPrompt(kind) {
+  const v = await promptBox(kind ? "New grocery list" : "New list", [
+    ...(kind ? [] : [{ name: "kind", type: "kind", value: "grocery" }]),
     { name: "name", label: "Name", placeholder: new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + " (default)" },
     { name: "store", type: "store" },
-    { name: "pinned", label: "📌 Pin it (a staples list you reuse)", type: "checkbox" }], { submit: "Create" });
+    { name: "pinned", label: "📌 Pin it (a list you keep reusing)", type: "checkbox" }], { submit: "Create" });
   if (!v) return null;
   return act(() => api("POST", "/api/lists", v));
 }

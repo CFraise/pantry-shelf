@@ -74,13 +74,17 @@ CREATE TABLE IF NOT EXISTS stock (
     price          REAL,
     best_by        TEXT NOT NULL DEFAULT '',       -- YYYY-MM-DD printed on the packet; '' = not filled in
     date_kind      TEXT NOT NULL DEFAULT 'best',   -- what that date is: best (before) / expires
+    refill         INTEGER NOT NULL DEFAULT 0,     -- 1 = tops up another spot (a jug for the bottle), so not a duplicate of it
     updated_at     TEXT NOT NULL
 );
 
+-- Grocery, packing and chore lists.
 CREATE TABLE IF NOT EXISTS grocery_lists (
     id          INTEGER PRIMARY KEY,
     name        TEXT NOT NULL,
     store       TEXT NOT NULL DEFAULT '',
+    kind        TEXT NOT NULL DEFAULT 'grocery',   -- grocery / packing / chores
+    saved       INTEGER NOT NULL DEFAULT 0,        -- 1 = kept to start new lists from, never ticked off itself
     pinned      INTEGER NOT NULL DEFAULT 0,
     created_at  TEXT NOT NULL,
     done_at     TEXT
@@ -254,6 +258,10 @@ def init() -> None:
         for col, default in (("best_by", ""), ("date_kind", "best")):
             if col not in {r["name"] for r in c.execute("PRAGMA table_info(stock)")}:
                 c.execute(f"ALTER TABLE stock ADD COLUMN {col} TEXT NOT NULL DEFAULT '{default}'")
+        for table, col, spec in (("stock", "refill", "INTEGER NOT NULL DEFAULT 0"), ("grocery_lists", "kind", "TEXT NOT NULL DEFAULT 'grocery'"),
+                                 ("grocery_lists", "saved", "INTEGER NOT NULL DEFAULT 0")):
+            if col not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {spec}")
         if "ingredient_id" not in {r["name"] for r in c.execute("PRAGMA table_info(claude_notes)")}:
             c.execute("ALTER TABLE claude_notes ADD COLUMN ingredient_id INTEGER REFERENCES ingredients(id) ON DELETE CASCADE")
         if not c.execute("SELECT 1 FROM recipe_collections LIMIT 1").fetchone():

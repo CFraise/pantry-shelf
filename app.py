@@ -259,6 +259,11 @@ def list_delete(lid):
     return jsonify({"ok": True})
 
 
+@app.post("/api/lists/<int:lid>/copy")
+def list_copy(lid):
+    return jsonify(store.copy_list(lid, body()))
+
+
 @app.post("/api/lists/<int:lid>/reset")
 def list_reset(lid):
     store.reset_list(lid)

@@ -428,7 +428,7 @@ _SAME = [(re.compile(rf"\b(?:{a})\b"), b) for a, b in (
     (r"chill?i(?:es)? powder|chile powder", "chili powder"), (r"(?:dry|dried|powdered) mustard|mustard powder", "ground mustard"),
     (r"(?:dijon|yellow|prepared|whole ?grain|grainy|honey|english) mustard", "tablemustard"),       # from a jar, not the spice
     (r"(?:ground|powdered|dried) ginger", "ginger powder"), (r"granulated garlic|garlic granules", "garlic powder"),
-    (r"(?:ground|cracked) pepper", "black pepper"), (r"(?:desiccated|flaked) coconut|coconut flakes", "shredded coconut"),
+    (r"fresh(?:ly)? (?:ground|cracked|milled) (?:black )?pepper(?!corn)", "black peppercorns"), (r"(?:ground|cracked) pepper", "black pepper"), (r"(?:desiccated|flaked) coconut|coconut flakes", "shredded coconut"),
     (r"(?:crushed |dried )*(?:red )?(?:chill?i|chile) flakes|crushed red pepper(?: flakes)?", "red pepper flakes"),
     (r"panko bread ?crumbs", "panko"), (r"\b(coconut|almond|oat|soy|rice|cashew|condensed|evaporated) milk", r"\1milk"), (r"non ?stick (?:cooking )?spray", "cooking spray"))]
 # Close enough to cook with. Tried in order, and only when nothing matches a line as
@@ -441,7 +441,7 @@ _STANDINS = [(re.compile(rf"\b(?:{a})\b"), b) for a, b in (
     (r"creole seasoning", "cajun seasoning"), (r"marjoram", "marjoram leaves"), (r"kidney beans", "red kidney beans"),
     (r"lentils", "red lentils"), (r"plain yogurt|natural yogurt", "greek yogurt"), (r"sliced almonds|flaked almonds", "slivered almonds"),
     (r"corn syrup", "white corn syrup"), (r"(?:shaoxing|chinese|rice)(?: cooking| rice)* wine(?! vinegar)", "rice cooking wine"),
-    (r"black vinegar", "chinkiang black vinegar"), (r"sultanas", "raisins"))]
+    (r"black peppercorns", "black pepper"), (r"black vinegar", "chinkiang black vinegar"), (r"sultanas", "raisins"))]
 _BECOMES = r"(?:butter|oil|milk|snap|sauce|vinegar|flour|paste|cereal|cookies?|free|substitute|water)"
 
 

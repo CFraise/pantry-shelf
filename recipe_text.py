@@ -132,9 +132,9 @@ _CATS = [
     ("Sides", r"sides?|side dish(?:es)?|vegetables?", r"side|brussels sprouts|mashed potato(?:es)?|roasted (?:vegetables|potatoes|carrots|broccoli)|(?:lemon|fried|coconut|garlic|greek lemon) rice|pilaf|coleslaw|cornbread|fries"),
     ("Appetizer", r"appeti[sz]ers?|starters?|finger foods?|hors.*|dips?", r"dip|guacamole|hummus|bruschetta|ceviche|stuffed mushrooms|spring rolls|deviled eggs|salsa|canap[eé]s?"),
     ("Snack", r"snacks?", r"snack|energy (?:balls|bites)|trail mix|popcorn|granola bars?|guacamole|hummus"),
-    ("Lunch", r"lunch.*|soups?|sandwich(?:es)?", r"sandwich|lunch|soup|wraps?|tuna melt|panini|b[aá]nh m[iì]|grilled cheese|quesadillas?"),
-    ("Dinner", r"dinners?|supper|main.*|entr[eé]es?|pastas?|beef|chicken|pork|lamb|seafood|goat|vegan|vegetarian|curry|chili",
-     r"dinner|curry|chili|pasta|spaghetti|fettuccine|lasagn[ae]|stew|casserole|burgers?|meatballs?|meatloaf|jambalaya|stir[ -]fry|tacos?(?! seasoning)|enchiladas?|pad thai|souvlaki|risotto|pot pie|shepherd'?s pie|roast (?:chicken|beef|pork)|bowls?|steak|ramen|pizza(?! dough)"),
+    ("Lunch", r"lunch.*|soups?|sandwich(?:es)?", r"sandwich|lunch|soup|borscht|wraps?|tuna melt|panini|b[aá]nh m[iì]|grilled cheese|quesadillas?"),
+    ("Dinner", r"dinners?|supper|main.*|entr[eé]es?|pastas?|beef|chicken|pork|lamb|seafood|goat|vegan|vegetarian|curry|chili|soups?",
+     r"dinner|soup|borscht|curry|chili|pasta|spaghetti|fettuccine|lasagn[ae]|stew|casserole|burgers?|meatballs?|meatloaf|jambalaya|stir[ -]fry|tacos?(?! seasoning)|enchiladas?|pad thai|souvlaki|risotto|pot pie|shepherd'?s pie|roast (?:chicken|beef|pork)|bowls?|steak|ramen|pizza(?! dough)"),
 ]
 _SITE = [(n, re.compile(rf"(?:{s})", re.I)) for n, s, _ in _CATS]
 _TITLE = [(n, re.compile(rf"\b(?:{t})\b", re.I)) for n, _, t in _CATS]
@@ -143,6 +143,10 @@ _ABOUT = [(n, re.compile(rf"\b(?:{w})\b", re.I)) for n, w in (
     ("Cocktails", "cocktail"), ("Dessert", "desserts?"), ("Breakfast", "breakfasts?|brunch"), ("Sides", "side dish(?:es)?|as a side"),
     ("Appetizer", "appeti[sz]ers?|starter"), ("Salad", "salad"), ("Lunch", "lunch(?:es)?"), ("Dinner", "dinners?|weeknight|main course"),
     ("Snack", "snacks?"), ("Drinks", "drink|beverage"))]
+
+# What the description calls the dish, when nothing else helps ("beet and cabbage soup").
+_DISH = [(re.compile(r"\bsoups?\b", re.I), ["Lunch", "Dinner"]),
+         (re.compile(r"\b(?:stews?|curry|curries|casseroles?|stir[ -]fry|pasta|noodles|main dish)\b", re.I), ["Dinner"])]
 
 
 def guess_categories(title: str, site: str = "", about: str = "") -> list[str]:
@@ -159,6 +163,8 @@ def guess_categories(title: str, site: str = "", about: str = "") -> list[str]:
         got = ["Dinner"]
     if not got:
         got = [n for n, rx in _ABOUT if rx.search(about or "")][:1]
+    if not got:
+        got = list(next((names for rx, names in _DISH if rx.search(about or "")), []))
     if "Cocktails" in got:
         got = ["Cocktails"]
     by_title = [n for n, rx in _TITLE if rx.search(name)]

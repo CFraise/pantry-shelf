@@ -111,8 +111,14 @@ Yellow is best before and red is expires; both are softer until the day has pass
 spots aren't listed. The **📅 Dates** button on the home, Kitchen and Pantry pages counts what's
 past its date, or what's coming up when nothing is. **Used up** marks the spot empty.
 
-### Grocery lists
-- Each list is a card with its store's logo and what's left to buy. Pick the
+### Lists
+- A list is for **groceries**, **packing** or **chores**, picked when you make it (or
+  under **Edit**). Packing and chore lists have their own symbol instead of a store, and
+  what's on them never counts as shopping: no purchases, put-away or matching ingredients.
+- **Save to reuse** keeps an unticked copy under **Saved**, to start new lists from; saving
+  again under the same name offers to replace it. A finished list can be used again too.
+  **Uncheck all** starts a packing, chore or pinned list over.
+- Each grocery list is a card with its store's logo and what's left to buy. Pick the
   store when making or editing a list; Costco, Superstore, Canadian Tire, Home
   Depot and IKEA have logos (also found from a name like "Costco run"), and
   anything else gets a grocery bag. To add one, put an image in
@@ -122,10 +128,9 @@ past its date, or what's coming up when nothing is. **Used up** marks the spot e
   where they came from (pantry / kitchen / recipe) and where they live.
 - **New list**: name it, or leave it blank and it's named after the date. You
   can also give it a store. The creation date is always kept.
-- **Pinned lists** are for staples. They stay at the top, never finish, and have
-  **Uncheck all for next trip**.
-- **Done shopping** moves a list to **Finished lists** (a button at the bottom
-  of the Grocery page), where you can look back at past trips.
+- **Pinned lists** are for staples. They stay at the top and never finish.
+- **Done shopping** (or packing, or chores) moves a list to **Finished lists** (a button at the bottom
+  of the Lists page), where you can look back at past trips.
 - Ticking off a tracked ingredient, or finishing a list, asks whether to add it to…
 
 ### Put away
@@ -135,6 +140,8 @@ sets that spot back to full, or adds what you bought to a spot that counts packe
 ### Duplicates
 - **Same thing, several spots**: one ingredient in two spots of the same
   space. **Combine here** pours the others into one (levels add up).
+  If one spot tops up the other (a big jug and the bottle it fills), tap **♻️ Refill** on
+  it in the ingredient's card: it gets a Refill tag and isn't listed here.
 - **Similar names**: separately added ingredients that look like the same
   thing ("Flour" / "flours"). **Keep this one** merges the others into it,
   moving their stock, purchase history, grocery entries and recipe links.
@@ -166,7 +173,7 @@ To log every device out, delete `data/secret_key` and restart the container.
   source can be a link, or words like "Grandma" or a cookbook. Imports open in an editor so you can tidy the ingredients and
   directions before saving.
 - An imported recipe comes with its categories already picked, from the site's own
-  category, the title or the description. Change them before saving. If the photo a page
+  category, the title or the description, or a note that it couldn't tell. Change them before saving. If the photo a page
   names is missing, its link-preview picture is used.
 - **Sections**: a recipe made of several parts keeps its headings ("Earl Grey Buttercream").
   They aren't numbered or crossed off. They're found when importing, pasting or reading a

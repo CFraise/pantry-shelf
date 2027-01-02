@@ -36,7 +36,7 @@ function editTools(loc, { vertical = false } = {}) {
 function shelfMinis(list) {
   return list.map(({ ing, st }) => {
     const v = stockVisual(ing, st, { shelf: true });
-    return `<button class="mini ${lvlClass(st.level)} ${v.cls}" data-act="ing" data-id="${ing.id}" title="${esc(ing.name)} · ${stText(st)}" aria-label="${esc(ing.name)}, ${stText(st)}">${v.html}${st.level <= 1 ? `<span class="warn" style="top:calc(${lidTopPct(st.container)}% - 6px)">⚠</span>` : ""}</button>`;
+    return `<button class="mini ${lvlClass(st.level)} ${v.cls}" data-act="ing" data-id="${ing.id}" title="${esc(ing.name)}${st.refill ? " refill" : ""} · ${stText(st)}" aria-label="${esc(ing.name)}${st.refill ? " refill" : ""}, ${stText(st)}">${v.html}${st.level <= 1 ? `<span class="warn" style="top:calc(${lidTopPct(st.container)}% - 6px)">⚠</span>` : ""}${st.refill ? REFILL_TAG : ""}</button>`;
   }).join("");
 }
 

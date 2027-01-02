@@ -277,6 +277,9 @@ function pic(ing) {
   return ing.image ? `<img src="${imgSrc(ing.image)}" alt="" loading="lazy">` : `<div class="ph">${emojiFor(ing)}</div>`;
 }
 
+// On a spot that tops up another one, like the big jug behind the bottle.
+const REFILL_TAG = `<span class="refill-tag">Refill</span>`;
+
 // An ingredient tile. ``st`` = the stock row whose level to show (else the lowest).
 // ``vis`` = {cls, html} replaces the plain photo (see stockVisual in jars.js).
 function tile(ing, st, extra = "", vis = null) {
@@ -285,7 +288,7 @@ function tile(ing, st, extra = "", vis = null) {
   const cls = lvl == null ? "" : `${lvlClass(lvl)}${lvl === 0 ? " out" : ""}`;
   const flag = lvl == null ? "" : lvlFlag(lvl);
   return `<button class="tile ${cls} ${ing.archived ? "archived" : ""}" data-act="ing" data-id="${ing.id}" ${extra}>
-    <div class="pic ${vis ? vis.cls : ""}">${vis ? vis.html : pic(ing)}${flag ? `<span class="flag">${flag}</span>` : ""}</div>
+    <div class="pic ${vis ? vis.cls : ""}">${vis ? vis.html : pic(ing)}${flag ? `<span class="flag">${flag}</span>` : ""}${st?.refill ? REFILL_TAG : ""}</div>
     ${lvl == null ? "" : st.packs == null ? lvlBar(lvl) : `<span class="pack-n">${packText(st)}</span>`}
     <span class="name">${esc(ing.name)}</span></button>`;
 }
@@ -410,12 +413,13 @@ function promptBox(title, fields, { submit = "Save" } = {}) {
     const m = openModal(`<h2>${esc(title)}</h2><form class="grid1" style="display:flex;flex-direction:column;gap:10px">
       ${fields.map(f => f.type === "checkbox"
         ? `<label class="place-toggle"><input type="checkbox" name="${f.name}" ${f.value ? "checked" : ""}> ${esc(f.label)}</label>`
-        : f.type === "store" ? storeField(f.value)
+        : f.type === "store" ? storeField(f.value, f.hidden)
+        : f.type === "kind" ? kindField(f.value)
         : `<label class="field">${esc(f.label)}<input name="${f.name}" value="${esc(f.value || "")}" placeholder="${esc(f.placeholder || "")}"></label>`).join("")}
       <div class="actions"><button type="button" class="btn" data-no>Cancel</button><button class="btn primary">${esc(submit)}</button></div></form>`,
       { onClose: () => res(null) });
     const form = $("form", m.el);
-    setTimeout(() => { const i = $("input:not([type=checkbox])", form); if (i) i.focus(); }, 50);
+    setTimeout(() => { const i = $("input:not([type=checkbox], [type=hidden])", form); if (i) i.focus(); }, 50);
     $("[data-no]", m.el).onclick = () => closeModal(m);
     form.onsubmit = e => {
       e.preventDefault();
@@ -512,7 +516,8 @@ function lowStock(space = "all", loc = null) {
   }
   return out;
 }
-const activeLists = () => S.lists.filter(l => !l.done_at);
+const openLists = () => S.lists.filter(l => !l.done_at && !l.saved);
+const activeLists = () => openLists().filter(l => l.kind === "grocery");     // the ones to shop from
 
 route(/^\/$/, () => {
   const live = S.ingredients.filter(i => !i.archived);
@@ -533,7 +538,7 @@ route(/^\/$/, () => {
       <span class="cap"><span class="label">Pantry</span><br><span class="sub">${plural(topLocs("pantry", "shelf").length, "shelf").replace("shelfs", "shelves")} · ${plural(inP, "item")}</span></span>
       ${lowStock("pantry").length ? `<span class="badge" data-go="#/low?space=pantry" title="See what's running low">⚠ ${lowStock("pantry").length}</span>` : ""}</button>
     <button class="big-btn grocery" data-go="#/grocery">${sceneSvg("grocery")}
-      <span class="cap"><span class="label">Grocery List</span><br><span class="sub">${plural(activeLists().length, "list")} · ${toBuy} to buy</span></span></button>
+      <span class="cap"><span class="label">Grocery List</span><br><span class="sub">${plural(activeLists().length, "list")} · ${toBuy} to buy${openLists().length > activeLists().length ? ` · ${openLists().length - activeLists().length} packing/chores` : ""}</span></span></button>
     <button class="big-btn recipes" data-go="#/recipes">${sceneSvg("recipes")}
       <span class="cap"><span class="label">Recipes</span><br><span class="sub">${plural(S.recipes.length, "recipe")}</span></span></button>
     <button class="big-btn plan" data-go="#/plan">${sceneSvg("plan")}

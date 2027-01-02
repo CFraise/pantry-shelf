@@ -476,7 +476,7 @@ function recipeEditor(r) {
     <label class="field">Directions (one step per line)<textarea name="directions" rows="10">${esc((r.directions || []).join("\n"))}</textarea></label>
     <label class="field">Notes<textarea name="notes" rows="3" placeholder="Your tweaks, e.g. half the sugar">${esc(r.notes || "")}</textarea></label>
     <label class="field">Source<input name="source_url" placeholder="A link, a cookbook, or whose recipe it is" value="${esc(r.source_url || "")}"></label>
-    <div><div class="field" style="margin-bottom:6px">Collections${guessed.length ? ` <span style="text-transform:none;letter-spacing:0">· a guess from the recipe, tap to change</span>` : ""}</div><div class="chips" id="ecols">${S.recipe_collections.map(c =>
+    <div><div class="field" style="margin-bottom:6px">Collections${guessed.length ? ` <span style="text-transform:none;letter-spacing:0">· a guess from the recipe, tap to change</span>` : isNew && r.categories ? ` <span style="text-transform:none;letter-spacing:0">· couldn't guess from this recipe, tap any that fit</span>` : ""}</div><div class="chips" id="ecols">${S.recipe_collections.map(c =>
       `<button class="chip ${cols.has(c.id) ? "on" : ""}" data-col="${c.id}">${esc(c.name)}</button>`).join("")}</div></div>
     <div><div class="field" style="margin-bottom:6px">Picture</div><div id="epic"></div></div>
     <div class="actions"><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>${isNew ? "Save to recipe book" : "Save"}</button></div>`,
